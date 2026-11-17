@@ -55,7 +55,7 @@ the scope line and that one line are the status output.
 1. **Scope.** The project's `CLAUDE.md` is the map. Files named in the task: no discovery;
    otherwise the symbol, its file, its direct callers, ten tool calls at most. Then, in this
    order: the line `scope: <files>`; a note of at most 3 lines (what changes, which files, what
-   could go wrong); the line `- [~] <task> (scope: <files>)` appended to the checklist; then
+   could go wrong); the line `- [~] <task> (scope: <files>) (asked: <datetime> — <context>)` appended to the checklist; then
    `oneloop:explain` on the change (the problem, the pseudocode as a fenced block, the effect,
    the risks), so the user can follow the work. All of it is reply text the user sees, in the message that carries
    the progress line or right after it, before the first edit: your thinking is invisible, and
@@ -72,8 +72,9 @@ the scope line and that one line are the status output.
    Then what changed runs once for real (a command, a request, a call, a page through
    `oneloop:browser`; `ui_check` counts for the UI), its output pasted, and one read of
    `git diff`, the obvious fixed.
-4. **Commit.** The changed files staged by name, the checklist ticked `- [x]` among them (a
-   group with every line ticked moves whole to `docs/oneloop-todos/TODO.archive.md` in the same
+4. **Commit.** The changed files staged by name, the checklist ticked `- [x]` with
+   `(delivered: <datetime>)` on the line (a group moves to
+   `docs/oneloop-todos/TODO.archive.md` the moment its last line is ticked, in the same
    commit); one commit, one line, on the current branch. The reply: the files changed, the
    check results, each guard's point and its fix, the side finds. Nothing else.
 

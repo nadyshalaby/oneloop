@@ -1,8 +1,10 @@
 # oneloop
 
 The engineering law and working method for Claude Code, as a plugin: one fast development loop
-that ships efficient software quickly. It is **code first**: the working code comes first and a
-real run proves it, and a test is written only when you ask for one or when the code moves
+that ships efficient software quickly. It is **code first, never TDD**: the working code comes
+first and a
+real run proves it, a test follows working code and never leads it, and a test is written only
+when you ask for one or when the code moves
 money, guards access or can lose data. One short law is handed to
 every session as it starts; the code rules join it with the first code file the session reads or
 edits; nine hooks carry the law in and point at what a machine can see; every task is one line in a
@@ -13,7 +15,7 @@ one command, and every project gets the same rules.
 
 It grew out of the same author's earlier plugin (2.21.0 and before) and the installer-era
 harness (3.0.0 to 10.1.1, wired into `~/.claude` by a script; both in the history). Here the core law is
-90 lines and 12,996 characters, the code rules 53 lines and 8,540, and everything else stays on
+90 lines and 12,990 characters, the code rules 53 lines and 8,588, and everything else stays on
 disk until a rule sends Claude to it.
 
 ## One loop, for everything
@@ -21,9 +23,9 @@ disk until a rule sends Claude to it.
 A plain request runs the loop. It is the only workflow: no modes, no lanes, no tiers, and a
 typo runs the same four steps as a new module.
 
-The loop is **code first, always**, and the law opens it with those words: it exists to ship
-efficient software fast, so the working code comes first and one real run proves it. A test is
-the exception the Edit step names, never the way in.
+The loop is **code first, always, never TDD**, and the law opens it with those words: it exists
+to ship efficient software fast, so the working code comes first and one real run proves it. A
+test is the exception the Edit step names, never the way in.
 
 1. **Scope.** Read the project's `CLAUDE.md`, the map. Files named in the request need no
    discovery; otherwise grep the symbol, open its file, then its direct callers and imports, and
@@ -37,8 +39,10 @@ the exception the Edit step names, never the way in.
    judges critical, before it is built. Before each step, one progress line shows the four
    steps, ✅ on the done ones, 🔵 on the current, ⚪ on the rest.
 2. **Edit.** One grep for something to reuse; the smallest diff, **code first**: the working code,
-   and a new test only when you ask for one or for money, auth or data-loss code, written once
-   the code runs (a test of behaviour changed on purpose is updated with it). The scope ratchet
+   never a test to drive it, and a new test only when you ask for one or for money, auth or
+   data-loss code, written once the code runs (a test of behaviour changed on purpose is
+   updated with it). New features are hexagonal (2.4, domain in, adapters out); an existing
+   feature commits to the structure already there. The scope ratchet
    restates the scope, in at most 3 lines and on the task line, when the change needs a file
    outside the scope, more than double the files stated, or a risk-zone file, then goes on.
    Stuck twice on the same error: stop, state the root cause, ask.
@@ -56,10 +60,12 @@ Every task is one line in the repository's `docs/oneloop-todos/TODO.md`, a plain
 the only task tracker (a doc or tracking file you point at is read as input, never used to
 track; a root `TODO.md` and `TODO.archive.md` from an older version move there with `git mv` at
 the next Scope, in that task's commit), appended to its group: under a `## <milestone>` heading
-when you name one, else the unheaded group on top. `- [~] <task> (scope: <files>)` is written at
+when you name one, else the unheaded group on top. `- [~] <task> (scope: <files>) (asked:
+<datetime> — <context>)` is written at
 Scope as the scope line is printed (`- [ ]` while it is parked or waits on a question), `- [x]`
-at Commit and staged in the same commit, each the moment the status changes; when every line of
-a group is ticked, that group moves whole to `TODO.archive.md` beside it under a dated heading
+at Commit with `(delivered: <datetime>)` on the line and staged in the same commit, each the
+moment the status changes; the moment the last line of
+a group is ticked, that group moves to `TODO.archive.md` beside it under a dated heading
 and the other groups stay. Two hooks keep it honest without blocking anything: the scope-check
 hook reads the scope from the checklist's `- [~]` lines and points at an edit to a file none of
 them covers, or made while none is in flight (a `TODO.md` anywhere else, the root included, is
@@ -81,7 +87,8 @@ change it judges critical), the edit guard (an edit that adds a code-rule break,
 a file kind, a cap or a new unlisted top-level folder, is pointed at with rule, line and fix,
 and the line is fixed in the next edit; a technical exception stays on the line as
 `law-exception: <what the technology needs>`), the proof rule (nothing is done
-without a check run this session), git safety (nothing discarded, no force push, files staged
+until the functionality works and a real run pasted this session proves it), git safety (nothing
+discarded, no force push, files staged
 by name) and side finds (written down for the end list, never chased; a serious one reported
 at once). No helpers by default: the one exception is `oneloop:er-reader`, a read-only Sonnet
 search, sent only after grep has failed twice on an unfamiliar codebase.
@@ -90,13 +97,13 @@ search, sent only after grep has failed twice on an unfamiliar codebase.
 
 | What | File | When, and what it costs |
 |---|---|---|
-| The core law: definitions, the loop, the guards, the map rule, the helpers rule, 1.2, 1.4, 1.5, 1.7, 1.9, 1.10 | `law/engineering-law.md`, handed to the session by `hooks/session-start.sh` in two parts (Claude Code keeps only a 2KB preview of a hook context over 10,000 characters) | every session, from its first turn, and again after a compaction, a resume or a clear; 90 lines and 12,996 characters, capped at 90 and 13,000 by `tests/short-law.test.sh` |
-| The code rules: 1.1, 1.3 and 1.6 in full | `law/engineering-code.md`, handed to the session by `hooks/code-rules.sh` | the first time a session reads or edits a file its `paths:` globs match (the common code extensions), once per session; 53 lines and 8,540 characters, capped at 60 and 8,600 |
+| The core law: definitions, the loop, the guards, the map rule, the helpers rule, 1.2, 1.4, 1.5, 1.7, 1.9, 1.10 | `law/engineering-law.md`, handed to the session by `hooks/session-start.sh` in two parts (Claude Code keeps only a 2KB preview of a hook context over 10,000 characters) | every session, from its first turn, and again after a compaction, a resume or a clear; 90 lines and 12,990 characters, capped at 90 and 13,000 by `tests/short-law.test.sh` |
+| The code rules: 1.1, 1.3 and 1.6 in full, the hexagonal architecture line | `law/engineering-code.md`, handed to the session by `hooks/code-rules.sh` | the first time a session reads or edits a file its `paths:` globs match (the common code extensions), once per session; 53 lines and 8,588 characters, capped at 60 and 8,600 |
 | The loop's defaults: the four checks, the discovery budget, the risk regex, the UI path regex | `settings/loop.json` | read by the risk-zone hook; the law states the same defaults, and `tests/loop-config.test.sh` keeps the two equal |
 | The one helper, `oneloop:er-reader` | `agents/er-reader.md` | its one-line description in every session's agent list; its body only when it is sent |
 | The commands | `skills/<command>/SKILL.md` | only when you type one; the model cannot invoke them |
 | `start`, `explain`, `update-rules`, `status-report`, `browser` | `skills/<name>/SKILL.md`, and for the browser its scripts in `skills/browser/scripts/` | the description is always listed; the body loads when it triggers or you type it; the scripts cost nothing until they run |
-| 72 reference pages, the long forms included | `references/**` | only when a rule names one; `tests/references.test.sh` fails on a cited section with no page and on a page nothing reaches |
+| 73 reference pages, the long forms included | `references/**` | only when a rule names one; `tests/references.test.sh` fails on a cited section with no page and on a page nothing reaches |
 | Hooks | `hooks/hooks.json`, `hooks/*.sh` | a short process on each matching event; the reminder adds one line of 121 bytes to every prompt |
 
 The two law files win over everything under `references/`: each long form in

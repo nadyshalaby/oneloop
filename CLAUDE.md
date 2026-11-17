@@ -39,6 +39,7 @@ The map for this repository: the checks, where things live, where to start. Read
 ## Conventions
 
 - Bash as macOS ships it (3.2): `set -u`, no arrays, no `[[`-only features; every hook exits 0 and never blocks on its own bug.
+- A checklist line carries `(asked: <datetime> — <context>)` at Scope and `(delivered: <datetime>)` at Commit; a group moves to `TODO.archive.md` the moment its last line is ticked.
 - A test file ends with `N passed, M failed`, and its header names the override that points it at another copy; code first: a rule change runs the suite and updates what it breaks, and only a hook change gets a new test file.
 - A rule lives on the cheapest layer that binds: the core, the code rules, a command's skill, a reference page.
 - Rule changes ship through `/oneloop:update-rules`: worktree, tests, changelog and version, push, `claude plugin update`, fresh-session check.

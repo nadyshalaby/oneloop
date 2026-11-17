@@ -55,7 +55,7 @@ Never read the project
 `scope: <files>`
 a note of at most 3 lines: what changes, which files, what could go wrong
 **Auto-pilot:** no step waits for a yes
-never ask permission to edit or to fix
+never ask permission to edit or fix
 a clarification the code cannot answer
 a change in logic you judge critical
 asked before it is built
@@ -110,11 +110,12 @@ never route around it
 move there with `git mv` at the next Scope
 studied as input, never used to track
 One line per task, appended to its group
-`- [~] <task> (scope: <files>)` is added at Scope
+`- [~] <task> (scope: <files>) (asked: <datetime> — <context>)` is added at Scope
 each written the moment the status changes
 while parked or waiting on a question
-`- [x]` at Commit, staged in the same commit
+`- [x]` at Commit, `(delivered: <datetime>)` written on the line, staged in the same commit
 its `TODO.archive.md`
+the moment its last line is ticked
 **The scope-check hook** points
 no `- [~]` line of the checklist covers
 before the scope line and the explanation are visible
@@ -171,8 +172,13 @@ under the harness root named above
 # commands
 `/oneloop:start` (the loop on a typed task)
 A plain request is the loop
-# code first leads the loop
-**Code first, always:** ship efficient software fast, working code proven by a real run
+# code first leads the loop, never TDD
+**Code first, always, never TDD:** ship efficient software fast, working code proven by a real run
+a test follows working code, never leads it
+never a test to drive it
+nothing is done until the functionality works, proven by a real run pasted this session
+stay inside the law and the code rules
+2.4 hexagonal architecture
 # the browser
 go through `oneloop:browser`, never another browser tool
 A page's smoke test, a browser task and research that needs a browser

@@ -6,7 +6,8 @@
 # rules/laws without asking for edit permissions or to correct it. it should be in auto-pilot
 # mode with self-control"; "hooks shall point and claude fixes raised problems"). The scope is
 # what the checklist says: the `scope:` of every `- [~]` line (a task in flight) of
-# `docs/oneloop-todos/TODO.md`; a `- [ ]` line is parked and counts for nothing until it is
+# `docs/oneloop-todos/TODO.md`, read up to the line's `(asked:` part; a `- [ ]` line is parked
+# and counts for nothing until it is
 # flipped, and a `TODO.md` anywhere else, the root included, is not the checklist. An edit to a
 # file no in-flight line covers (by name, or by a folder it is under) is pointed at with the
 # fix: put it on the task line; an edit while no line is in flight is pointed at with the fix:
@@ -53,7 +54,7 @@ TRANSCRIPT_TAIL=2000000
 # in_flight_scope <checklist>: the files of every `- [~]` line, joined with `, `; empty when none.
 in_flight_scope() {
   sed -n -E 's/^- \[~\] .*scope:[[:space:]]*//p' "$1" 2>/dev/null | tr -d '`*' \
-    | sed -E 's/\)[[:space:]]*$//; s/[[:space:]]+$//' | grep . | paste -s -d , - | sed -E 's/,[[:space:]]*/, /g'
+    | sed -E 's/[[:space:]]*\(asked:.*$//; s/\)[[:space:]]*$//; s/[[:space:]]+$//' | grep . | paste -s -d , - | sed -E 's/,[[:space:]]*/, /g'
 }
 
 # in_scope <rel> <files> <prefixes>: the path is named by the scope, exactly or by a folder it
@@ -147,7 +148,7 @@ why=""
 if [ -z "$scope" ]; then
   moved=""
   [ -e "$root/TODO.md" ] && [ ! -e "$root/$TODO" ] && moved="git mv the root TODO.md and its archive into docs/oneloop-todos/ (their old home), then "
-  text="no task in flight in $TODO. Fix it now: ${moved}add \`- [~] <task> (scope: <files>)\` to it, or flip its parked \`- [ ]\` line for this work, then go on; nothing blocks this edit."
+  text="no task in flight in $TODO. Fix it now: ${moved}add \`- [~] <task> (scope: <files>) (asked: <datetime> — <context>)\` to it, or flip its parked \`- [ ]\` line for this work, then go on; nothing blocks this edit."
   why="no task in flight"
 elif ! in_scope "$rel" "$scope" "$root $cwd"; then
   text="$rel is outside the scope of the task in flight (scope: $scope). Fix it now: add $rel to that task line in $TODO and restate the scope in one line, then go on; nothing blocks this edit."

@@ -130,7 +130,7 @@ test_no_task_in_flight_is_pointed_at() {
   assert_eq "a parked line counts for nothing" fix "$(decide Edit "$P/src/util/math.ts")"
   assert_eq "the pointer is for PreToolUse" PreToolUse "$(last hookEventName)"
   assert_eq "and carries no decision, so nothing blocks" "" "$(last permissionDecision)"
-  assert_contains "it says what to fix" "engineering law (the loop): no task in flight in docs/oneloop-todos/TODO.md. Fix it now: add ${TICK}- [~] <task> (scope: <files>)${TICK} to it, or flip its parked ${TICK}- [ ]${TICK} line for this work, then go on; nothing blocks this edit." "$(last additionalContext)"
+  assert_contains "it says what to fix" "engineering law (the loop): no task in flight in docs/oneloop-todos/TODO.md. Fix it now: add ${TICK}- [~] <task> (scope: <files>) (asked: <datetime> — <context>)${TICK} to it, or flip its parked ${TICK}- [ ]${TICK} line for this work, then go on; nothing blocks this edit." "$(last additionalContext)"
   assert_missing "and, with no root TODO.md, says nothing of a move" "old home" "$(last additionalContext)"
   assert_contains "it is logged" " p | guard | scope | fix | src/util/math.ts | no task in flight" "$(tail -n 1 "$LOG")"
   checklist "- [x] a done task (scope: src/util/math.ts)"
@@ -139,7 +139,7 @@ test_no_task_in_flight_is_pointed_at() {
   assert_eq "no checklist at all" fix "$(decide Edit "$P/src/util/math.ts")"
   printf -- '- [~] an old task (scope: src/util/math.ts)\n' > "$P/TODO.md"
   assert_eq "an in-flight line in a root TODO.md, the old home, does not count" fix "$(decide Edit "$P/src/util/math.ts")"
-  assert_contains "and the fix starts with the move" "Fix it now: git mv the root TODO.md and its archive into docs/oneloop-todos/ (their old home), then add ${TICK}- [~] <task> (scope: <files>)${TICK} to it" "$(last additionalContext)"
+  assert_contains "and the fix starts with the move" "Fix it now: git mv the root TODO.md and its archive into docs/oneloop-todos/ (their old home), then add ${TICK}- [~] <task> (scope: <files>) (asked: <datetime> — <context>)${TICK} to it" "$(last additionalContext)"
   checklist "- [x] an earlier task"
   assert_eq "a checklist with no line in flight, beside a root TODO.md" fix "$(decide Edit "$P/src/util/math.ts")"
   assert_missing "and once the checklist exists the move is not mentioned" "old home" "$(last additionalContext)"
@@ -182,6 +182,14 @@ test_the_forms_a_scope_is_written_in() {
   assert_eq "a path with parentheses keeps them" pass "$(decide Write "$P/app/(shop)/page.tsx")"
   checklist "- [~] tidy, scope: src/util/math.ts"
   assert_eq "a scope without parentheses is read too" pass "$(decide Edit "$P/src/util/math.ts")"
+  checklist "- [~] tidy (scope: src/util/math.ts) (asked: 2026-11-17 12:10 — the sum reads wrong)"
+  assert_eq "the scope ends at the line's (asked: part, which a file may not cover" fix "$(decide Edit "$P/src/cart/summary.ts")"
+  assert_contains "with the scope, the asked part left out" "is outside the scope of the task in flight (scope: src/util/math.ts)" "$(last additionalContext)"
+  assert_eq "and the scope's own file passes" pass "$(decide Edit "$P/src/util/math.ts")"
+  checklist "- [~] tidy (scope: app/(shop)/page.tsx) (asked: 2026-11-17 12:10 — the shop nav broke)"
+  assert_eq "parentheses in the path survive an asked part too" pass "$(decide Write "$P/app/(shop)/page.tsx")"
+  checklist "- [x] done (scope: src/util/math.ts) (asked: 2026-11-17 12:10 — the sum) (delivered: 2026-11-17 13:00)"
+  assert_eq "a ticked line with delivered still counts for nothing" fix "$(decide Edit "$P/src/util/math.ts")"
 }
 
 test_the_scope_line_and_the_explanation_must_be_visible() {

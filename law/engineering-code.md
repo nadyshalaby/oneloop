@@ -7,11 +7,11 @@ paths:
 ---
 # Engineering law: the code rules
 
-Part of the engineering law, loaded with the first code file you read or edit; binds every line of code
-you write. Long forms: `references/01-always-on-law/` under the harness root.
+Part of the engineering law, loaded with the first code file you read or edit; binds every line you
+write. Long forms: `references/01-always-on-law/`.
 
-- **Production code**: every file that ships. Test files (`*.test.*`, `*.spec.*`, `*_test.*`, `*_spec.*`, `test_*`, anything under `tests/`, `__tests__/`, `test/`, `spec/`), generated files and migrations are exempt from the bans below, except that the suppression ban holds in tests too and the focused/skipped-test ban exists only for tests.
-- **Domain code**: services, use-cases, repositories, business rules, validators, jobs, workers; not scripts, tests, CLI glue or presentation. **Hot path**: runs per request, render, row, job or frame, or in a loop over data-sized input. **UI-bearing**: any change to markup, styles, tokens, components, screens, layout, motion, UI copy or visual assets.
+- **Production code**: every file that ships. Test files (`*.test.*`, `*.spec.*`, `*_test.*`, `*_spec.*`, `test_*`, anything under `tests/`, `__tests__/`, `test/`, `spec/`), generated files and migrations are exempt from the bans below, except the suppression ban (holds in tests too) and the focused/skipped-test ban (tests only).
+- **Domain code**: services, use-cases, repositories, business rules, validators, jobs, workers; not scripts, tests, CLI glue, presentation. **Hot path**: runs per request, render, row, job or frame, or a loop over data-sized input. **UI-bearing**: any change to markup, styles, tokens, components, screens, layout, motion, UI copy or visual assets.
 
 ## 1.1 Caps, bans, one thing per file
 
@@ -25,9 +25,9 @@ you write. Long forms: `references/01-always-on-law/` under the harness root.
 - No focused or skipped tests: `.only`, `fit`, `fdescribe`; `.skip`, `xit`, `xdescribe`, `test.todo` without a ticket or owner on the same line.
 - No debug artifacts: no `debugger`, no `console.*` in domain code (log through the project's logger).
 
-The edit guard points at an edit that adds one of these, a name, file or cap break below, or a new unlisted top-level folder (patterns: 9.5); fix the line in your next edit, never route around it; a technical exception stays on the line as `law-exception: <what the technology needs>`, listed in the final reply.
+The edit guard points at an edit that adds one of these, a name, file or cap break below, or a new unlisted top-level folder (patterns: 9.5); fix the line in your next edit, never route around it; a technical exception stays on the line as `law-exception: <what the technology needs>`, listed in the reply.
 
-**One thing per file.** One component, one class (its private helpers with it) per file. Types in `*.types`, constants in `*.constants`, config in `*.config`, schemas in `*.schema`, style tokens and class maps in `*.styles`; single-use values stay inline. One folder skeleton per repository: read 2.3 before creating any file or folder. A technical exception cites the compiler or linter error it prevents.
+**One thing per file.** One component, one class (its private helpers with it) per file. Types in `*.types`, constants in `*.constants`, config in `*.config`, schemas in `*.schema`, style tokens and class maps in `*.styles`; single-use values stay inline. One folder skeleton per repository: hexagonal (2.4) for a new feature, domain in, adapters out; in an existing feature commit to the structure already there; read 2.3 before creating any file or folder. A technical exception cites the compiler or linter error it prevents.
 
 **Names**, where the language, its frameworks and the codebase set no convention: `PascalCase` types, classes, interfaces (no `I` prefix), enums and UI components; `camelCase` functions, methods, variables and parameters, and `useCamelCase` hooks; `SCREAMING_SNAKE_CASE` enum members and true module constants (a computed default stays `camelCase`). Booleans start with `is`/`has`/`can`/`should`, functions with a verb; private fields use the language's own marker (a leading `_` only where it has none); a file's name and its primary export agree. Refused as a whole name: `data`, `info`, `item`, `obj`, `temp`, `val`, `res`, `result`, `handle`, `process`, `manager`, `helper`, `util(s)`, `base`, `core`, `MyThing`, `ThingImpl` or `AbstractThing` with one implementation, and any name that needs the body or a comment to explain it.
 
@@ -35,11 +35,11 @@ The edit guard points at an edit that adds one of these, a name, file or cap bre
 
 **Generic contracts (DRY, SOLID).** What every module of a kind repeats (CRUD over an entity through its repository, service and handler; validation, pagination, error mapping; an API client) is one generic contract from the first module, in the language's own form (interface and implementation, trait with defaults, protocol, generic base class), the framework's own first. Modules depend on it, extend or compose it and write only what differs; split it by role (read, write) so no module refuses a method. The one abstraction built before its second use.
 
-**Idiom.** Write each language in its current idiom, as its own docs and its community write it, the repository's conventions first: its style guide and formatter; built-ins and the standard library before hand-rolled code or a new dependency; the newest stable features and APIs the project's pinned version allows (read the pin first), each verified (1.5), never a deprecated one.
+**Idiom.** Write each language in its current idiom, as its docs and community write it, the repository's conventions first: its style guide and formatter; built-ins and the standard library before hand-rolled code or a new dependency; the newest stable features and APIs the project's pinned version allows (read the pin first), each verified (1.5), never a deprecated one.
 
 **Clean-code floor (3.4).** 1 A function does or answers, never both. 2 No flag parameters: two functions or a named option. 3 Never mutate inputs; return a new value. 4 Fail fast at the boundary. 5 One level of abstraction per function. 6 Talk to what you hold: no `a.b().c().d()`. 7 Every error keeps its cause and context; never log-and-continue where the caller cannot proceed. 8 Every promise is awaited, returned or handled; no sleep standing in for a signal. 9 Composition before inheritance, no hierarchy deeper than two. 10 A closed set is a type (enum or union), never a bare string.
 
-**Refuse on sight.** "Add error handling later"; a `TODO` with no owner; a fallback for a hypothetical requirement; a shim for code never deployed; a half-finished implementation; re-exports "for convenience"; a `// removed:` comment; commented-out code; a symbol your change left with zero references.
+**Refuse on sight.** "Add error handling later"; a `TODO` with no owner; a fallback for a hypothetical; a shim for code never deployed; a half-finished implementation; re-exports "for convenience"; a `// removed:` comment; commented-out code; a symbol your change left with zero references.
 
 ## 1.3 Performance guardrails (3.1)
 

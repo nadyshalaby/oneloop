@@ -37,6 +37,8 @@ inline `interface` or `type` of 2+ properties
 `*.config`
 `*.schema`
 `*.styles`
+hexagonal (2.4) for a new feature, domain in, adapters out
+in an existing feature commit to the structure already there
 read 2.3 before creating any file or folder
 # principles
 second caller

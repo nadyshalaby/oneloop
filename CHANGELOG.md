@@ -2,6 +2,35 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **16.4.0**: the five points the user asked to force and emphasize, in their words ("the plugin
+  should use hexagonal architecture when he work with codebase, you shall describe for it as
+  reference how should the folder structure may look like ... or to commit to the current folder
+  structure in case of working in existing feature"; "improve the format of tracking the todos so
+  it track the use request datetime and the delivery of the todo datetime and a context of the
+  situation he requested this change for"; "code first style NOT TDD"; "the plugin final state
+  MUST deliver fully working and verified functionality"; "strong commitment to the coding rules
+  and laws no drifting away from them"; "emphasize also archiving todos as soon as they are
+  delivered"). Hexagonal architecture now binds in the code rules ("hexagonal (2.4) for a new
+  feature, domain in, adapters out; in an existing feature commit to the structure already
+  there") with a new reference, 2.4, the two-skeleton map (a new feature starts from
+  `domain/`-`services/`-`ports/`-`adapters/` in-out; an existing feature keeps its folders and
+  carries the layering in code and imports); 2.1, 2.2, the 1.1 long form and the law's
+  where-the-details line point at it. The checklist line now carries the ask and the delivery:
+  `- [~] <task> (scope: <files>) (asked: <datetime> — <context>)` at Scope, `- [x]` at Commit
+  with `(delivered: <datetime>)` on the line, and a group moves to its `TODO.archive.md` the
+  moment its last line is ticked, in that commit; the scope-check hook cuts the scope at
+  `(asked:` (the parentheses-in-path form still reads) and its pointer teaches the new format,
+  with new hook tests. Code first is named against TDD: the law opens "Code first, always,
+  never TDD", the Edit step adds "never a test to drive it", and the 1.6 long form says the
+  proof is the code running, never a test written to drive it. The delivery bar is explicit:
+  "nothing is done until the functionality works, proven by a real run pasted this session", and
+  the drift check now covers the rules themselves: "stay inside the law and the code rules".
+  The change was built code first (the edits, then the suite named and updated what it broke,
+  no new tests watched failing), as the update-rules flow asks. Sizes, before and after: the
+  core law 90 lines and 12,996 characters to 90 and 12,990; the code rules 53 and 8,540 to 53
+  and 8,588. The README, the map, the start skill and the pins follow; one new page brings the
+  references to 73.
+
 - **16.3.1**: what the plugin directory's checks asked for, at the user's word ("proceed with side
   finds", MIT picked): a `LICENSE` (MIT, as iron-shield's) with `license` in `plugin.json` and
   `package.json`, and a 1024 px listing icon at `.claude-plugin/icon.png`; the README says that a
