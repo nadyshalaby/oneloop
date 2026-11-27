@@ -27,7 +27,7 @@ READ="references skills agents law README.md CLAUDE.md hooks settings bin .claud
 # old_hits <root>: every line of what is read that names an old-flow word, the allowed ones
 # left out; hooks/tests/ is test data, so it is not read here.
 old_hits() {
-  (builtin cd "$1" && for p in $READ; do [ -e "$p" ] && grep -rnE --exclude-dir=tests "$OLD" "$p"; done) | grep -vE "$ALLOWED"
+  (builtin cd "$1" && for p in $READ; do [ -e "$p" ] && grep -rnHE --exclude-dir=tests "$OLD" "$p"; done) | grep -vE "$ALLOWED"
 }
 
 # split_hits <root>: every old-flow word split over a line break in what is read, which the line

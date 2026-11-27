@@ -49,6 +49,8 @@ the risk-zone yes
 their approval is the yes
 # 13.0.0, the checklist lives in docs/oneloop-todos/ ("so they can mess with the projects main files", read as: so they do not): the root location is retired.
 at the repository root
+# 17.0.0, the checklist is hidden and kept out of git ("place the oneloop-todo directory out of the docs directory and make it as hidden folder inside the main project directory and to be excluded from git history"): docs/oneloop-todos/ is retired.
+docs/oneloop-todos
 # 16.0.0, code first ("the framework spend too much in writing tests instead of delivering the actual working code"): the area's test file extended with every edit is retired.
 A test file for the area exists
 extend it in the same edit

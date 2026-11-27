@@ -2,6 +2,20 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **17.0.0**: the checklist leaves `docs/` and git: it is now `.oneloop-todos/TODO.md`, a hidden
+  folder at the project root, kept out of git history by `.oneloop-todos/` in `.gitignore`, at
+  the user's word ("place the oneloop-todo directory out of the docs directory and make it as
+  hidden folder inside the main project directory and to be excluded from git history by noting
+  it in .gitignore"). The law, the scope and commit hooks, `/oneloop:start`,
+  `/oneloop:status-report`, README, CLAUDE.md and the manifests read the new path; an older root
+  or `docs/oneloop-todos/` pair is moved there at the next Scope, and the scope guard points at
+  that move. The commit hook no longer asks for the checklist to be staged (it cannot be: it is
+  ignored); it points instead when `.oneloop-todos/` is missing from `.gitignore`, so a commit
+  cannot carry the checklist into history, or when a task is still in flight, so its delivered
+  time is written before the commit. **Protection removed:** the ticked checklist line no longer
+  travels inside the commit, so a fresh clone starts without task history; the local checklist
+  is the only copy and is backed up with the workspace. Core law: 90 lines, 12,990 characters
+  before, 90 lines, 12,994 after; code rules unchanged at 53 lines, 8,588.
 - **16.4.0**: the five points the user asked to force and emphasize, in their words ("the plugin
   should use hexagonal architecture when he work with codebase, you shall describe for it as
   reference how should the folder structure may look like ... or to commit to the current folder

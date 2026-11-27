@@ -106,16 +106,16 @@ fix the line in your next edit
 never route around it
 # the checklist
 **The checklist**, mandatory
-`docs/oneloop-todos/TODO.md` is the only task tracker
-move there with `git mv` at the next Scope
-studied as input, never used to track
+`.oneloop-todos/TODO.md`, hidden at the project root and `.gitignore`d, is the only task tracker
+move there at the next Scope
+is input, never the tracker
 One line per task, appended to its group
 `- [~] <task> (scope: <files>) (asked: <datetime> — <context>)` is added at Scope
-each written the moment the status changes
+each the moment the status changes
 while parked or waiting on a question
-`- [x]` at Commit, `(delivered: <datetime>)` written on the line, staged in the same commit
+`- [x]` at Commit with `(delivered: <datetime>)`
 its `TODO.archive.md`
-the moment its last line is ticked
+when its last line is ticked
 **The scope-check hook** points
 no `- [~]` line of the checklist covers
 before the scope line and the explanation are visible

@@ -1,13 +1,13 @@
 #!/bin/bash
 # Fixture tests for commit-check.sh. Run: bash hooks/tests/commit-check.test.sh
 # Each case feeds the guard one Bash event against a scratch git repo and reads the decision:
-# a command with no commit in it is nothing to judge; a commit that leaves the checklist,
-# docs/oneloop-todos/TODO.md, out is pointed at (`fix`: context for Claude that says to fix it,
-# no decision, so nothing blocks, 14.0.0); a commit whose command names the checklist, or whose repository has it
-# staged, passes; a root TODO.md, the old home, counts for nothing, named or
-# staged, and the commit that moves it into docs/oneloop-todos/ with git mv passes; the
-# repository is the one a literal `git -C <dir>` names, else the cwd, and a cwd with no
-# repository is nothing to judge; other tools, other events and unreadable input print nothing.
+# a command with no commit in it is nothing to judge; a commit with a task still in flight in
+# the checklist, .oneloop-todos/TODO.md, is pointed at (`fix`: context for Claude that says to
+# write the delivered time, no decision, so nothing blocks, 14.0.0); so is a commit while
+# .oneloop-todos/ is not in .gitignore, since it could carry the checklist into git; a ticked
+# checklist passes; a root TODO.md, the old home, counts for nothing; the repository is the one
+# a literal `git -C <dir>` names, else the cwd, and a cwd with no repository is nothing to
+# judge; other tools, other events and unreadable input print nothing.
 # COMMIT_CHECK_SH points the test at another copy of the script, for a watched failure; the
 # copy needs hook-input.sh and progress-log.sh beside it.
 # shellcheck source-path=SCRIPTDIR
@@ -19,12 +19,14 @@ export CLAUDE_CONFIG_DIR="$WORK/config"
 LOG="$WORK/config/progress.log"
 P="$WORK/p"
 O="$WORK/old"
-TODO="docs/oneloop-todos/TODO.md"
+TODO=".oneloop-todos/TODO.md"
 
 build_fixture() {
-  mkdir -p "$P/src" "$P/docs/oneloop-todos" "$O" "$WORK/plain" || return 1
-  git init -q "$P" && printf -- '- [~] add the thing\n' > "$P/$TODO" && : > "$P/src/a.ts" \
-    && git -C "$P" add "$TODO" src/a.ts && git -C "$P" -c user.name=t -c user.email=t@example.com commit -q -m base \
+  mkdir -p "$P/src" "$P/.oneloop-todos" "$O" "$WORK/plain" || return 1
+  git init -q "$P" && printf '.oneloop-todos/\n' > "$P/.gitignore" \
+    && printf -- '- [~] add the thing (scope: src/a.ts)\n' > "$P/$TODO" \
+    && : > "$P/src/a.ts" && git -C "$P" add .gitignore src/a.ts \
+    && git -C "$P" -c user.name=t -c user.email=t@example.com commit -q -m base \
     && git init -q "$O" && printf -- '- [~] an old task\n' > "$O/TODO.md" && : > "$O/TODO.archive.md" \
     && git -C "$O" add TODO.md TODO.archive.md && git -C "$O" -c user.name=t -c user.email=t@example.com commit -q -m base
 }
@@ -52,34 +54,42 @@ test_commands_without_a_commit_pass() {
   assert_eq "and nothing was logged" "" "$(cat "$LOG" 2>/dev/null)"
 }
 
-test_a_commit_that_leaves_the_checklist_out_is_pointed_at() {
+test_a_task_in_flight_is_pointed_at() {
   printf 'x\n' > "$P/src/a.ts"; git -C "$P" add src/a.ts
-  assert_eq "git commit with the checklist unstaged is pointed at" fix "$(decide "git commit -m 'change a'" "$P")"
+  assert_eq "a commit with a task still in flight is pointed at" fix "$(decide "git commit -m 'change a'" "$P")"
   assert_eq "the pointer is for PreToolUse" PreToolUse "$(last hookEventName)"
-  assert_contains "the pointer says what to fix" "this commit leaves docs/oneloop-todos/TODO.md out; nothing blocks it. Fix it now: tick the task's line in docs/oneloop-todos/TODO.md, stage it and commit it right after, and say so in the final reply." "$(last additionalContext)"
+  assert_contains "the pointer names the checklist" "this commit happens with a task still in flight in .oneloop-todos/TODO.md." "$(last additionalContext)"
+  assert_contains "and says what to fix" "tick its line with (delivered: <datetime>), then commit" "$(last additionalContext)"
   assert_eq "and carries no decision, so nothing blocks" "" "$(last permissionDecision)"
-  assert_contains "it is logged" " p | guard | commit | fix | p | docs/oneloop-todos/TODO.md not in the commit" "$(tail -n 1 "$LOG")"
+  assert_contains "it is logged" " p | guard | commit | fix | p | a task is still in flight" "$(tail -n 1 "$LOG")"
   assert_eq "a commit after an add in the same command is pointed at too" fix "$(decide "git add src/a.ts && git commit -m 'change a'" "$P")"
-  assert_eq "a command naming only a root TODO.md, the old home, is pointed at" fix "$(decide "git add TODO.md src/a.ts && git commit -m 'change a'" "$P")"
 }
 
-test_a_commit_that_carries_the_checklist_passes() {
-  assert_eq "the checklist named in the same command passes" pass "$(decide "git add $TODO src/a.ts && git commit -m 'change a'" "$P")"
-  printf -- '- [x] add the thing\n' > "$P/$TODO"; git -C "$P" add "$TODO"
-  assert_eq "the checklist already staged passes" pass "$(decide "git commit -m 'change a'" "$P")"
-  git -C "$P" -c user.name=t -c user.email=t@example.com commit -q -m 'change a'
-  assert_eq "the next commit with nothing staged is pointed at again" fix "$(decide "git commit --allow-empty -m 'again'" "$P")"
+test_a_ticked_checklist_passes() {
+  printf -- '- [x] add the thing (delivered: 2026-11-27 18:00)\n' > "$P/$TODO"
+  assert_eq "a ticked line passes" pass "$(decide "git commit -m 'change a'" "$P")"
+  assert_eq "and the next commit with nothing in flight passes too" pass "$(decide "git commit --allow-empty -m 'again'" "$P")"
+}
+
+test_the_ignore_line_is_required() {
+  printf -- '- [x] add the thing (delivered: 2026-11-27 18:00)\n' > "$P/$TODO"
+  printf '.DS_Store\n' > "$P/.gitignore"
+  assert_eq "a checklist outside .gitignore is pointed at" fix "$(decide "git commit -m 'change a'" "$P")"
+  assert_contains "the pointer names the missing line" ".oneloop-todos/ is not in .gitignore, so this commit can carry .oneloop-todos/TODO.md into git history." "$(last additionalContext)"
+  assert_contains "and the fix" "add .oneloop-todos/ to .gitignore, then commit" "$(last additionalContext)"
+  printf '.oneloop-todos/\n' > "$P/.gitignore"
+  assert_eq "with the line back it passes" pass "$(decide "git commit -m 'change a'" "$P")"
 }
 
 test_a_root_todo_is_the_old_home() {
-  printf -- '- [x] an old task\n' > "$O/TODO.md"; git -C "$O" add TODO.md
-  assert_eq "a root TODO.md staged does not count" fix "$(decide "git commit -m 'tick'" "$O")"
-  assert_eq "nor does one named in the command" fix "$(decide "git add TODO.md && git commit -m 'tick'" "$O")"
-  mkdir -p "$O/docs/oneloop-todos" && git -C "$O" mv TODO.md "$TODO" && git -C "$O" mv TODO.archive.md docs/oneloop-todos/TODO.archive.md
-  assert_eq "the move into docs/oneloop-todos/, staged with git mv, passes" pass "$(decide "git commit -m 'move the checklist'" "$O")"
+  assert_eq "a root TODO.md is not the checklist" pass "$(decide "git commit -m 'tick'" "$O")"
+  mkdir -p "$O/.oneloop-todos" && printf '.oneloop-todos/\n' > "$O/.gitignore" \
+    && printf -- '- [~] an old task\n' > "$O/.oneloop-todos/TODO.md"
+  assert_eq "once the hidden checklist exists it is" fix "$(decide "git commit -m 'tick'" "$O")"
 }
 
 test_the_repository_comes_from_c_else_the_cwd() {
+  printf -- '- [~] add the thing (scope: src/a.ts)\n' > "$P/$TODO"
   assert_eq "a literal -C names the repository from another cwd" fix "$(decide "git -C \"$P\" commit -m x" "$WORK/plain")"
   assert_eq "an unquoted -C too" fix "$(decide "git -C $P commit -m x" "$WORK/plain")"
   assert_eq "a -C holding a shell variable falls back to the cwd" fix "$(decide "D=$P; git -C \"\$D\" commit -m x" "$P")"
@@ -99,8 +109,9 @@ test_other_tools_events_and_bad_input() {
 
 build_fixture || { printf 'FAIL could not build the fixture repo\n'; exit 1; }
 test_commands_without_a_commit_pass
-test_a_commit_that_leaves_the_checklist_out_is_pointed_at
-test_a_commit_that_carries_the_checklist_passes
+test_a_task_in_flight_is_pointed_at
+test_a_ticked_checklist_passes
+test_the_ignore_line_is_required
 test_a_root_todo_is_the_old_home
 test_the_repository_comes_from_c_else_the_cwd
 test_other_tools_events_and_bad_input

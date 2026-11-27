@@ -2,7 +2,7 @@
 name: start
 description: >-
   Starts, resumes or picks up one task and runs it through the loop to its commit.
-  /oneloop:start <task> starts it, or resumes the open line of docs/oneloop-todos/TODO.md it
+  /oneloop:start <task> starts it, or resumes the open line of .oneloop-todos/TODO.md it
   names; /oneloop:start alone resumes the one open line, or lists several as one pick-list. Use
   it yourself the moment the user asks to start, do, build, implement, fix, change, add, rename,
   remove, resume, continue or finish something in a codebase and no loop step has happened yet
@@ -20,8 +20,9 @@ progress line (the law): the four steps in order, ✅ on the done ones, 🔵 on 
 the rest, nothing else on it. Auto-pilot: no yes is waited for at any step, and a guard that points at something (the scope, a code rule, the
 checklist) is fixed in your next move, never routed around; the only questions are a
 clarification the code cannot answer and a change in logic you judge critical, asked before it
-is built. The checklist is `docs/oneloop-todos/TODO.md` (an older root `TODO.md` and
-`TODO.archive.md` are moved there first, with `git mv`, and go into this task's commit). Read
+is built. The checklist is `.oneloop-todos/TODO.md`, hidden in the project root and kept out of
+git by `.oneloop-todos/` in `.gitignore` (an older root or `docs/oneloop-todos/` pair moves
+there first, and its folder is added to `.gitignore`). Read
 its open lines, `- [~]` in flight and `- [ ]` parked, then take the one path that fits:
 
 - **The task names an open line** (the line's text holds the typed words, case aside; an empty
@@ -73,9 +74,8 @@ the scope line and that one line are the status output.
    `oneloop:browser`; `ui_check` counts for the UI), its output pasted, and one read of
    `git diff`, the obvious fixed.
 4. **Commit.** The changed files staged by name, the checklist ticked `- [x]` with
-   `(delivered: <datetime>)` on the line (a group moves to
-   `docs/oneloop-todos/TODO.archive.md` the moment its last line is ticked, in the same
-   commit); one commit, one line, on the current branch. The reply: the files changed, the
+   `(delivered: <datetime>)` on the line (a group moves to `.oneloop-todos/TODO.archive.md`
+   when its last line is ticked); one commit, one line, on the current branch. The reply: the files changed, the
    check results, each guard's point and its fix, the side finds. Nothing else.
 
 No summary of the law, no narration of the steps, no echo of file contents: the scope line, the

@@ -24,9 +24,10 @@ TICK=$(printf '\140')
 
 # make_project: a git repo with a map and one task in flight, scoped to src/a.js.
 make_project() {
-  mkdir -p "$PROJECT/src" "$PROJECT/docs/oneloop-todos"
-  printf '# project\n\n## Key directories\n\n- %ssrc/%s: the code.\n- %sdocs/%s: the checklist.\n' "$TICK" "$TICK" "$TICK" "$TICK" > "$PROJECT/CLAUDE.md"
-  printf '%s\n' '- [~] Add a (scope: src/a.js)' > "$PROJECT/docs/oneloop-todos/TODO.md"
+  mkdir -p "$PROJECT/src" "$PROJECT/.oneloop-todos"
+  printf '# project\n\n## Key directories\n\n- %ssrc/%s: the code.\n- %s.oneloop-todos/%s: the checklist.\n' "$TICK" "$TICK" "$TICK" "$TICK" > "$PROJECT/CLAUDE.md"
+  printf '.oneloop-todos/\n' > "$PROJECT/.gitignore"
+  printf '%s\n' '- [~] Add a (scope: src/a.js)' > "$PROJECT/.oneloop-todos/TODO.md"
   printf 'export const a = 1\n' > "$PROJECT/src/a.js"
   git -C "$PROJECT" init -q && git -C "$PROJECT" add -A && git -C "$PROJECT" -c user.name=t -c user.email=t@t commit -qm init
 }
@@ -73,7 +74,7 @@ test_the_guards_point() {
   assert_contains "an edit outside the scope is pointed at" "src/b.js is outside the scope of the task in flight" "$(printf '%s' "$OUT" | jq -r '.outputs[0]')"
   assert_contains "the first code file brings the code rules" "the code rules, part of the engineering law" "$(printf '%s' "$OUT" | jq -r '.outputs[0]')"
   assert_contains "a debug artifact is pointed at" "clean.debug-artifact" "$(printf '%s' "$OUT" | jq -r '.outputs[1]')"
-  assert_contains "a commit without the checklist is pointed at" "this commit leaves docs/oneloop-todos/TODO.md out" "$(printf '%s' "$OUT" | jq -r '.outputs[2]')"
+  assert_contains "a commit with a task in flight is pointed at" "this commit happens with a task still in flight in .oneloop-todos/TODO.md" "$(printf '%s' "$OUT" | jq -r '.outputs[2]')"
   assert_contains "a patch's out-of-scope file is pointed at" "src/c.js is outside the scope" "$(printf '%s' "$OUT" | jq -r '.outputs[3]')"
   assert_missing "its in-scope file is not" "src/a.js is outside the scope" "$(printf '%s' "$OUT" | jq -r '.outputs[3]')"
   assert_eq "an in-scope clean edit gets no pointer" "Edited." "$(printf '%s' "$OUT" | jq -r '.outputs[4]')"

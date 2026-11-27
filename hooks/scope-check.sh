@@ -6,13 +6,13 @@
 # rules/laws without asking for edit permissions or to correct it. it should be in auto-pilot
 # mode with self-control"; "hooks shall point and claude fixes raised problems"). The scope is
 # what the checklist says: the `scope:` of every `- [~]` line (a task in flight) of
-# `docs/oneloop-todos/TODO.md`, read up to the line's `(asked:` part; a `- [ ]` line is parked
+# `.oneloop-todos/TODO.md`, read up to the line's `(asked:` part; a `- [ ]` line is parked
 # and counts for nothing until it is
-# flipped, and a `TODO.md` anywhere else, the root included, is not the checklist. An edit to a
+# flipped, and a `TODO.md` anywhere else is not the checklist. An edit to a
 # file no in-flight line covers (by name, or by a folder it is under) is pointed at with the
 # fix: put it on the task line; an edit while no line is in flight is pointed at with the fix:
-# add or flip a line (and, while a root TODO.md exists with no checklist, git mv it and its
-# archive into docs/oneloop-todos/ first).
+# add or flip a line (and, while an older root or docs/oneloop-todos checklist exists with no
+# hidden one, move it into .oneloop-todos/, add it to .gitignore and untrack it first).
 # 14.1.0, the Scope step's visible output too: Claude's thinking is invisible, and a dry run
 # showed a model writing the scope line and the explanation there and believing it had printed
 # them. So, once the scope passes, the hook reads the session transcript for this turn's reply
@@ -47,8 +47,8 @@ here=${BASH_SOURCE[0]%/*}
 # shellcheck source=./progress-log.sh
 . "$here/progress-log.sh"
 
-TODO=docs/oneloop-todos/TODO.md
-ARCHIVE=docs/oneloop-todos/TODO.archive.md
+TODO=.oneloop-todos/TODO.md
+ARCHIVE=.oneloop-todos/TODO.archive.md
 TRANSCRIPT_TAIL=2000000
 
 # in_flight_scope <checklist>: the files of every `- [~]` line, joined with `, `; empty when none.
@@ -147,7 +147,9 @@ text=""
 why=""
 if [ -z "$scope" ]; then
   moved=""
-  [ -e "$root/TODO.md" ] && [ ! -e "$root/$TODO" ] && moved="git mv the root TODO.md and its archive into docs/oneloop-todos/ (their old home), then "
+  if [ ! -e "$root/$TODO" ] && { [ -e "$root/TODO.md" ] || [ -e "$root/docs/oneloop-todos/TODO.md" ]; }; then
+    moved="move the older checklist (root or docs/oneloop-todos/) and its archive into .oneloop-todos/, add .oneloop-todos/ to .gitignore, then "
+  fi
   text="no task in flight in $TODO. Fix it now: ${moved}add \`- [~] <task> (scope: <files>) (asked: <datetime> — <context>)\` to it, or flip its parked \`- [ ]\` line for this work, then go on; nothing blocks this edit."
   why="no task in flight"
 elif ! in_scope "$rel" "$scope" "$root $cwd"; then

@@ -8,14 +8,14 @@ when you ask for one or when the code moves
 money, guards access or can lose data. One short law is handed to
 every session as it starts; the code rules join it with the first code file the session reads or
 edits; nine hooks carry the law in and point at what a machine can see; every task is one line in a
-`docs/oneloop-todos/TODO.md` checklist; a handful of typed commands cover what is not a
+`.oneloop-todos/TODO.md` checklist, hidden and kept out of git; a handful of typed commands cover what is not a
 plain task; and anything in a browser, a smoke test of a page included, goes through the
 plugin's own real-Chrome skill, `oneloop:browser`. Install it once from GitHub, update it with
 one command, and every project gets the same rules.
 
 It grew out of the same author's earlier plugin (2.21.0 and before) and the installer-era
 harness (3.0.0 to 10.1.1, wired into `~/.claude` by a script; both in the history). Here the core law is
-90 lines and 12,990 characters, the code rules 53 lines and 8,588, and everything else stays on
+90 lines and 12,994 characters, the code rules 53 lines and 8,588, and everything else stays on
 disk until a rule sends Claude to it.
 
 ## One loop, for everything
@@ -56,22 +56,24 @@ test is the exception the Edit step names, never the way in.
    branch. The final reply is the files changed, the check results, what each guard pointed at
    and its fix, and the side finds.
 
-Every task is one line in the repository's `docs/oneloop-todos/TODO.md`, a plain checklist and
-the only task tracker (a doc or tracking file you point at is read as input, never used to
-track; a root `TODO.md` and `TODO.archive.md` from an older version move there with `git mv` at
-the next Scope, in that task's commit), appended to its group: under a `## <milestone>` heading
-when you name one, else the unheaded group on top. `- [~] <task> (scope: <files>) (asked:
+Every task is one line in the repository's `.oneloop-todos/TODO.md`, a plain checklist hidden at
+the project root and kept out of git by `.oneloop-todos/` in `.gitignore`; it is the only task
+tracker (a doc or tracking file you point at is read as input, never used to track; an older
+root or `docs/oneloop-todos/` checklist and its archive move there first, untracked), appended
+to its group: under a `## <milestone>` heading when you name one, else the unheaded group on
+top. `- [~] <task> (scope: <files>) (asked:
 <datetime> — <context>)` is written at
 Scope as the scope line is printed (`- [ ]` while it is parked or waits on a question), `- [x]`
-at Commit with `(delivered: <datetime>)` on the line and staged in the same commit, each the
+at Commit with `(delivered: <datetime>)` on the line, each the
 moment the status changes; the moment the last line of
 a group is ticked, that group moves to `TODO.archive.md` beside it under a dated heading
 and the other groups stay. Two hooks keep it honest without blocking anything: the scope-check
 hook reads the scope from the checklist's `- [~]` lines and points at an edit to a file none of
-them covers, or made while none is in flight (a `TODO.md` anywhere else, the root included, is
+them covers, or made while none is in flight (a `TODO.md` anywhere else is
 not the checklist and counts for nothing), telling Claude to put the file on the task line, or
-add the line, and go on; the commit hook points at a `git commit` that leaves the checklist out,
-telling Claude to tick, stage and commit it right after. Neither asks you anything, in any
+add the line, and go on; the commit hook points at a `git commit` with `.oneloop-todos/` missing
+from `.gitignore`, or with a task still in flight, telling Claude to add the line or write the
+delivered time, then commit. Neither asks you anything, in any
 permission mode: Claude fixes what they point at, at once.
 
 Deploy is a command, not a step: on the word "deploy", the checks, the deploy, the live check.
@@ -210,8 +212,8 @@ Wired in `hooks/hooks.json`, every command under `${CLAUDE_PLUGIN_ROOT}/hooks/`.
 | `UserPromptSubmit` | `loop-reminder.sh` | one line into every prompt: `one loop · auto-pilot: a guard points, you fix · proof required · ask only a clarification or a critical logic change` |
 | `PreToolUse` on reads and edits | `code-rules.sh` | the first time a session reads or edits a file the code rules' `paths:` globs name, hands it the code rules beside the tool result, once per session |
 | `PreToolUse` and `PostToolUse` on edits | `risk-zone.sh` | before the first edit in a session to a file whose path matches the risk regex (the map's `risk_regex:` line, else `settings/loop.json`), points at it beside the tool result: the matched word, the 5-line say-what-changes rule and the ask-first-only-if-critical rule, no decision, so nothing blocks; after an edit that went through, records it, so the next edit to that file in the session is not pointed at again |
-| `PreToolUse` on edits | `scope-check.sh` | reads the `scope:` of every `- [~]` line of `docs/oneloop-todos/TODO.md`, the checklist (a `- [ ]` line is parked and counts for nothing), and points at an edit to a file none covers, by name or by a folder it is under, or an edit while no line is in flight, telling Claude the fix (put the file on the task line; add or flip a line; while a root `TODO.md` still exists and the checklist does not, move it and its archive there with `git mv` first) and to go on; once the scope passes it reads this turn's reply text from the session transcript (the assistant text after your last message, typed or queued; injected text, compaction summaries and tool results are not you) and points when that stored text carries no scope line, or no explanation, telling Claude to print what is missing (a turn with no stored reply text is not judged, since some sessions' transcripts keep none of the text sent along with a tool call, and neither is a turn where the transcript kept a message reworded, a thinking block with text in place of what was printed, since that text can't be read back; a missing or unreadable transcript skips the check too; a big one is read from its last 2 MB); no decision, so nothing blocks; a `TODO.md` anywhere else is not the checklist; edits to the checklist and its archive themselves and files outside the repository are not judged |
-| `PreToolUse` on the shell | `commit-check.sh` | points at a `git commit` that neither stages nor names `docs/oneloop-todos/TODO.md` (a root `TODO.md` does not count): tick the task's line, stage it and commit it right after; no decision, so nothing blocks; the repository is the one `git -C` names, else the session's folder |
+| `PreToolUse` on edits | `scope-check.sh` | reads the `scope:` of every `- [~]` line of `.oneloop-todos/TODO.md`, the checklist (a `- [ ]` line is parked and counts for nothing), and points at an edit to a file none covers, by name or by a folder it is under, or an edit while no line is in flight, telling Claude the fix (put the file on the task line; add or flip a line; while an older root or docs checklist exists and this one does not, move it and its archive there and add the folder to `.gitignore` first) and to go on; once the scope passes it reads this turn's reply text from the session transcript (the assistant text after your last message, typed or queued; injected text, compaction summaries and tool results are not you) and points when that stored text carries no scope line, or no explanation, telling Claude to print what is missing (a turn with no stored reply text is not judged, since some sessions' transcripts keep none of the text sent along with a tool call, and neither is a turn where the transcript kept a message reworded, a thinking block with text in place of what was printed, since that text can't be read back; a missing or unreadable transcript skips the check too; a big one is read from its last 2 MB); no decision, so nothing blocks; a `TODO.md` anywhere else is not the checklist; edits to the checklist and its archive themselves and files outside the repository are not judged |
+| `PreToolUse` on the shell | `commit-check.sh` | points at a `git commit` with `.oneloop-todos/` missing from `.gitignore` (the checklist could enter git history) or with a `- [~]` task still in flight: add the line or write the delivered time, then commit; a root `TODO.md` does not count; no decision, so nothing blocks; the repository is the one `git -C` names, else the session's folder |
 | `PreToolUse` on edits | `edit-guard.sh` | points at an edit that adds a code-rule break the scanner (9.5) can judge: the bans (suppressions, empty catches, bare `Error` throws in domain files, non-null `!`, inline types, focused or ownerless skipped tests, debug artifacts, ownerless `TODO`s, removed-code comments, hardcoded secrets), the names (case, refused words, the `I` prefix, boolean prefixes, a default export that disagrees with its file), the file kinds (a second class or component, a type, constant, schema or class map outside its home, a file or folder in the wrong case or named for nothing), the caps (a fourth parameter, a flag parameter) and a new file under a top-level folder the map does not list; every rule the edit adds is named with its line and fix, to be fixed in the next edit (no decision, so nothing blocks); a technical exception stays on the line as `law-exception: <what the technology needs>`, and what was already in the file is never named |
 | `Stop`, `StopFailure`, `SubagentStart`, `SubagentStop`, `Notification` | `progress-notify.sh` | one progress-log line per event, and a desktop notification when a turn ends, waits on you, or dies on an error |
 | status line (set by `bin/setup-statusline.sh`) | `statusline.sh` | two rows: folder, branch and model; then context, uptime, plan usage and compactions |
@@ -288,7 +290,7 @@ hooks/                          the nine hook scripts, their shared helpers and 
 bin/setup-statusline.sh         the one-time status line setup, the one thing a plugin cannot wire
 opencode/plugin.js              the OpenCode 2.x entry: the law, the skills and the guards through the same hook scripts
 package.json                    the OpenCode package `opencode plugin add` installs, exporting opencode/plugin.js
-docs/oneloop-todos/             this repository's own checklist: TODO.md, one line per task, and TODO.archive.md, the ticked ones
+.oneloop-todos/                 this repository's own checklist, hidden and gitignored: TODO.md, one line per task, and TODO.archive.md, the ticked ones
 references/                     72 pages, one file each, numbered as the law cites them
 CLAUDE.md                       this repository's own map, in the shape the law asks of every project
 tests/                          the repository's own tests and their fixtures
