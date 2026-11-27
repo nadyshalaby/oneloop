@@ -2,6 +2,13 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **17.0.1**: the release guide names the client in use, at the user's word ("cleanup the side
+  find and remove any stale instructions/ files/ code and push"): `/oneloop:update-rules` now
+  checks, validates, refreshes and verifies with `opencode plugin update`, `opencode plugin list`
+  and `opencode run` beside the `claude plugin ...` commands, and says the Claude validator is
+  conditional on its CLI being installed while `tests/plugin.test.sh` and
+  `tests/opencode.test.sh` remain the check; README and CLAUDE.md follow. No rule changed; both
+  law files keep their sizes (core 90 lines, 12,994 characters; code rules 53, 8,588).
 - **17.0.0**: the checklist leaves `docs/` and git: it is now `.oneloop-todos/TODO.md`, a hidden
   folder at the project root, kept out of git history by `.oneloop-todos/` in `.gitignore`, at
   the user's word ("place the oneloop-todo directory out of the docs directory and make it as

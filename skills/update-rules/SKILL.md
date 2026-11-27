@@ -68,8 +68,10 @@ hook points and Claude fixes; no hook asks or blocks (the law, Guards).
    `ER=$(cd -P ~/Code/oneloop && pwd)`, then `git -C "$ER" status --porcelain` and
    `git -C "$ER" worktree list`. A dirty tree or another change branch in flight is work
    somebody left: stop and tell the user rather than build on it. The checkout is on `main`, and
-   `claude plugin list` shows `oneloop@oneloop` enabled at the version of the top `CHANGELOG.md`
-   entry; anything else is a release half done, to be told, not built on.
+   the client in use reports the last release: `claude plugin list` shows `oneloop@oneloop` at the
+   version of the top `CHANGELOG.md` entry, or `opencode plugin list` shows `oneloop` at the
+   checkout's newest commit (`git -C "$ER" log -1 --format=%h`); anything else is a release half
+   done, to be told, not built on.
 2. **Restate the change in one line and pick its layer** from the table. Ask only what the user
    must decide; everything the repository can answer, look up.
 3. **Work in a worktree, never in the checkout.**
@@ -90,7 +92,9 @@ hook points and Claude fixes; no hook asks or blocks (the law, Guards).
 6. **Run everything, on the exact commit you will ship.** Every `*.test.sh` in the worktree
    (`find . -name '*.test.sh' -not -path './.git/*'`, each run, each result line pasted),
    `shellcheck -x -P SCRIPTDIR -S style bin/*.sh hooks/*.sh hooks/tests/*.sh tests/*.sh`, and
-   `claude plugin validate --strict .` in the worktree. Every file green, no finding, with one
+   `claude plugin validate --strict .` in the worktree when the Claude Code CLI is installed (under
+   OpenCode the validator is absent, and `tests/plugin.test.sh` with `tests/opencode.test.sh` are
+   the manifest check). Every file green, no finding, with one
    named exception at the user's word: the strict validation may show the warning "CLAUDE.md at
    the plugin root is not loaded as project context" (that file is this repository's own map,
    not shipped context) and nothing else, which
@@ -102,7 +106,7 @@ hook points and Claude fixes; no hook asks or blocks (the law, Guards).
    what protection a loosening removes, and both law files' sizes before and after. The same
    version goes into `.claude-plugin/plugin.json` and the marketplace entry in
    `.claude-plugin/marketplace.json` (`tests/plugin.test.sh` keeps the three equal); it is what
-   `claude plugin update` compares.
+   `claude plugin update` compares and what `opencode plugin update` fetches.
 8. **Commit in the worktree**, explicit paths only, a message that says what and why, no
    attribution trailer (1.7).
 9. **Prove the release before making it.** The law's deploy command (1.11), read for a harness:
@@ -110,18 +114,27 @@ hook points and Claude fixes; no hook asks or blocks (the law, Guards).
    watched on one real event before it is called done; rule text has no switch, so its rollback
    is the revert below; there are no migrations; nothing else is in flight (step 1); and the
    rollback is named: the `main` commit before this one, undone with
-   `git -C "$ER" revert --no-edit <this commit>`, pushed, and `claude plugin update oneloop@oneloop`.
+   `git -C "$ER" revert --no-edit <this commit>`, pushed, then `claude plugin update oneloop@oneloop`
+   and, in OpenCode, `opencode plugin update git+https://github.com/nadyshalaby/oneloop.git`.
 10. **Release it.** `git -C "$ER" merge --ff-only rules/<slug>` in the checkout, then
     `git -C "$ER" push origin main`: the marketplace is the GitHub repository, so the push is
-    the publish. Then `claude plugin update oneloop@oneloop`, which fetches the marketplace and
-    installs the new version, and `claude plugin list`, which must show `oneloop@oneloop` enabled
-    at that version. Running sessions keep the old version until they restart (or run
-    `/reload-plugins`); new sessions get the new one.
-11. **Verify it live.** A fresh session that could only answer from the new rules:
-    `env -i HOME="$HOME" PATH="$PATH" USER="$USER" TERM=xterm-256color LANG=en_US.UTF-8 SHELL=/bin/zsh TMPDIR="$TMPDIR" claude -p "<a question only the changed rule answers>" --no-session-persistence --model sonnet`,
-    its answer pasted; a hook change also gets one real event through the installed copy
-    (`p=$(jq -r '.plugins["oneloop@oneloop"][0].installPath' ~/.claude/plugins/installed_plugins.json)`,
-    then the event piped into `bash "$p/hooks/<hook>.sh"`). If it did not take, roll back
+    the publish. Then refresh the client in use: `claude plugin update oneloop@oneloop`, which
+    fetches the marketplace and installs the new version, and `claude plugin list`, which must
+    show `oneloop@oneloop` enabled at that version; or, in OpenCode,
+    `opencode plugin update git+https://github.com/nadyshalaby/oneloop.git`, then
+    `opencode plugin list` and `opencode plugin check`, which must show the new commit current.
+    Claude Code keeps running sessions on the old version until they restart (or run
+    `/reload-plugins`); OpenCode's update reaches open sessions by itself; new sessions get the
+    new one.
+11. **Verify it live.** A fresh session that could only answer from the new rules, in the client
+    in use: in Claude Code
+    `env -i HOME="$HOME" PATH="$PATH" USER="$USER" TERM=xterm-256color LANG=en_US.UTF-8 SHELL=/bin/zsh TMPDIR="$TMPDIR" claude -p "<a question only the changed rule answers>" --no-session-persistence --model sonnet`;
+    in OpenCode `opencode run "<a question only the changed rule answers>"`. Paste the answer. A
+    hook change also gets one real event through the installed copy: for Claude Code
+    (`p=$(jq -r '.plugins["oneloop@oneloop"][0].installPath' ~/.claude/plugins/installed_plugins.json)`),
+    for OpenCode the newest cached copy
+    (`p=$(ls -dt ~/.cache/opencode/npm/git-oneloop-*/*/node_modules/oneloop | head -1)`), then the
+    event piped into `bash "$p/hooks/<hook>.sh"`. If it did not take, roll back
     (step 9) and say so.
 12. **Clean up.** `git -C "$ER" worktree remove "$ER.worktrees/<slug>"` on a clean worktree only,
     never `--force`, then `git -C "$ER" branch -d rules/<slug>`.

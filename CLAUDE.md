@@ -42,7 +42,7 @@ The map for this repository: the checks, where things live, where to start. Read
 - A checklist line carries `(asked: <datetime> — <context>)` at Scope and `(delivered: <datetime>)` at Commit; the checklist stays out of git; a group moves to `TODO.archive.md` the moment its last line is ticked.
 - A test file ends with `N passed, M failed`, and its header names the override that points it at another copy; code first: a rule change runs the suite and updates what it breaks, and only a hook change gets a new test file.
 - A rule lives on the cheapest layer that binds: the core, the code rules, a command's skill, a reference page.
-- Rule changes ship through `/oneloop:update-rules`: worktree, tests, changelog and version, push, `claude plugin update`, fresh-session check.
+- Rule changes ship through `/oneloop:update-rules`: worktree, tests, changelog and version, push, `claude plugin update` or `opencode plugin update`, fresh-session check.
 - Commits: explicit paths, one-line message, no attribution trailer.
 
 risk_regex: \.claude-plugin/|settings/|bin/|hooks/[^/]*\.(sh|json)$

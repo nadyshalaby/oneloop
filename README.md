@@ -196,7 +196,8 @@ sizes are reported before and after, one source of truth) and the release: the c
 and tested in a git worktree of the dev checkout (`~/Code/oneloop`), code first (the change,
 then the suite, and a new test file only for a hook), while your sessions keep
 running the installed version, then merged, pushed (the marketplace is the GitHub repository, so
-the push is the publish), installed with `claude plugin update`, and verified in a fresh session.
+the push is the publish), installed with `claude plugin update` or `opencode plugin update`, and
+verified in a fresh session.
 Each change gets a `CHANGELOG.md` entry and a version, written into `.claude-plugin/plugin.json`
 and the marketplace entry too (`tests/plugin.test.sh` keeps the three equal): major when a rule
 or command is removed, renamed or loosened, minor for a new rule, check, hook or command, patch
