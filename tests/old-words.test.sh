@@ -21,8 +21,8 @@
 ROOT="${OLD_WORDS_ROOT:-$(repo_root)}" || exit 1
 OLD='Phase [0-9]|Sprint Backlog|Sprint Review|\bsprint\b|[Aa]cceptance [Cc]riteri|Daily Updates?\b|Evidence Ledger|Retrospective|wizard tool|question tool|stage end|stage-end|every stage\b|update log|update-log|full mode|quick mode|[Ss]ub-command|Approach section|phase agents?|phase-[0-9]|phase-discipline|fast lane|careful lane|lane\.sh|[Pp]hase ledger|Verify & Deploy|work-doc|plan note|the advisor\b|advisor tool|advisor cue|advisor-cue|er-builder|er-reviewer|build is the default|the workflow skill|/engineering-rules:workflow|logic gate|logic-first|ship gate|cleanup sweep|scout\.sh|sweep\.sh|Implement step|Plan step|Done-when|Done when|engineering-rules|engineering_rules|ENGINEERING_RULES|install\.sh|claude-md-block|re-anchor\.sh|~/\.claude/rules|warns or asks|guard.s prompt|edit and asks|weighed at the prompt|the prompt weighs|hooks ask\b|watched failure|red to green|[Tt]est-first|(extend it|is extended) in the same edit|test file for the area'
 TICK=$(printf '\140')
-ALLOWED="${TICK}Phase 01${TICK}|^bin/setup-statusline\\.sh:[0-9]+:.*engineering-rules|^README\\.md:[0-9]+:.*install\\.sh --uninstall"
-READ="references skills agents law README.md CLAUDE.md hooks settings bin .claude-plugin"
+ALLOWED="${TICK}Phase 01${TICK}|^tools/setup-statusline\\.sh:[0-9]+:.*engineering-rules|^README\\.md:[0-9]+:.*install\\.sh --uninstall"
+READ="references skills agents law README.md CLAUDE.md hooks settings tools .claude-plugin"
 
 # old_hits <root>: every line of what is read that names an old-flow word, the allowed ones
 # left out; hooks/tests/ is test data, so it is not read here.

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fixture tests for bin/setup-statusline.sh, run against fake config dirs only, never the real
+# Fixture tests for tools/setup-statusline.sh, run against fake config dirs only, never the real
 # ~/.claude. The setup writes oneloop's status line when none is set, when the old
 # engineering-rules one or the personal fallback script is there, or when it is already
 # oneloop's (then it changes nothing); any other status line is left alone and printed unless
@@ -11,7 +11,7 @@
 # shellcheck source=harness.sh
 . "$(dirname "${BASH_SOURCE[0]}")/harness.sh"
 ROOT=$(repo_root) || exit 1
-SCRIPT="${SETUP_STATUSLINE_SH:-$ROOT/bin/setup-statusline.sh}"
+SCRIPT="${SETUP_STATUSLINE_SH:-$ROOT/tools/setup-statusline.sh}"
 CFG="$WORK/cfg"
 export CLAUDE_CONFIG_DIR="$CFG"
 SETTINGS="$CFG/settings.json"

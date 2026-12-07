@@ -122,7 +122,7 @@ Needs Claude Code 2.1 or later, bash 3.2 or later, `jq` and `git` with access to
 ```
 claude plugin marketplace add nadyshalaby/oneloop
 claude plugin install oneloop@oneloop
-bash "$(jq -r '.plugins["oneloop@oneloop"][0].installPath' ~/.claude/plugins/installed_plugins.json)/bin/setup-statusline.sh"
+bash "$(jq -r '.plugins["oneloop@oneloop"][0].installPath' ~/.claude/plugins/installed_plugins.json)/tools/setup-statusline.sh"
 ```
 
 The repository is the plugin and its own marketplace, so the first line registers it and the
@@ -137,7 +137,7 @@ up first, and changes nothing on a second run (`--check` reads it, `--remove` un
 
 ```
 claude plugin update oneloop@oneloop      # the newest version from GitHub; restart or /reload-plugins to apply
-claude plugin uninstall oneloop@oneloop   # then bin/setup-statusline.sh --remove, if you set the status line
+claude plugin uninstall oneloop@oneloop   # then tools/setup-statusline.sh --remove, if you set the status line
 ```
 
 ### OpenCode
@@ -166,7 +166,7 @@ A second `add` keeps the copy OpenCode already cached; `update` is what fetches 
 runs inside OpenCode's background server, which loads the new copy at once: open sessions carry
 on with it, nothing to restart.
 
-One thing stays Claude Code's: the status line (`bin/setup-statusline.sh`). OpenCode's terminal
+One thing stays Claude Code's: the status line (`tools/setup-statusline.sh`). OpenCode's terminal
 UI takes its own kind of plugin (Solid components in its footer and sidebar slots), and none is
 written for it yet.
 
@@ -225,7 +225,7 @@ Wired in `hooks/hooks.json`, every command under `${CLAUDE_PLUGIN_ROOT}/hooks/`.
 | `PreToolUse` on the shell | `commit-check.sh` | points at a `git commit` with `.oneloop-todos/` missing from `.gitignore` (the checklist could enter git history) or with a `- [~]` task still in flight: add the line or write the delivered time, then commit; a root `TODO.md` does not count; no decision, so nothing blocks; the repository is the one `git -C` names, else the session's folder |
 | `PreToolUse` on edits | `edit-guard.sh` | points at an edit that adds a code-rule break the scanner (9.5) can judge: the bans (suppressions, empty catches, bare `Error` throws in domain files, non-null `!`, inline types, focused or ownerless skipped tests, debug artifacts, ownerless `TODO`s, removed-code comments, hardcoded secrets), the names (case, refused words, the `I` prefix, boolean prefixes, a default export that disagrees with its file), the file kinds (a second class or component, a type, constant, schema or class map outside its home, a file or folder in the wrong case or named for nothing), the caps (a fourth parameter, a flag parameter) and a new file under a top-level folder the map does not list; every rule the edit adds is named with its line and fix, to be fixed in the next edit (no decision, so nothing blocks); a technical exception stays on the line as `law-exception: <what the technology needs>`, and what was already in the file is never named |
 | `Stop`, `StopFailure`, `SubagentStart`, `SubagentStop`, `Notification` | `progress-notify.sh` | one progress-log line per event, and a desktop notification when a turn ends, waits on you, or dies on an error |
-| status line (set by `bin/setup-statusline.sh`) | `statusline.sh` | two rows: folder, branch and model; then context, uptime, plan usage and compactions |
+| status line (set by `tools/setup-statusline.sh`) | `statusline.sh` | two rows: folder, branch and model; then context, uptime, plan usage and compactions |
 
 No hook asks or blocks, in any permission mode: the risk-zone, scope, commit and edit-guard
 hooks point (context beside the tool result and one line in the progress log,
@@ -267,7 +267,7 @@ keeps your logins.
 
 ```
 find . -name '*.test.sh' -not -path './.git/*' | while read -r t; do bash "$t" | tail -n 1; done
-shellcheck -x -P SCRIPTDIR -S style bin/*.sh hooks/*.sh hooks/tests/*.sh tests/*.sh
+shellcheck -x -P SCRIPTDIR -S style tools/*.sh hooks/*.sh hooks/tests/*.sh tests/*.sh
 claude plugin validate --strict .
 ```
 
@@ -296,7 +296,7 @@ skills/browser/scripts/         the browser skill's scripts: setup, launch, the 
 agents/er-reader.md             the one helper, read-only, with its model and turn cap; sent as oneloop:er-reader
 hooks/hooks.json                the wiring: which script runs on which event
 hooks/                          the nine hook scripts, their shared helpers and their tests
-bin/setup-statusline.sh         the one-time status line setup, the one thing a plugin cannot wire
+tools/setup-statusline.sh       the one-time status line setup, the one thing a plugin cannot wire
 opencode/plugin.js              the OpenCode 2.x entry: the law, the skills and the guards through the same hook scripts
 opencode/register-agents.js     agents/*.md as OpenCode subagents, read-only by their tools
 opencode/watch-events.js        OpenCode's events fed to the notifier as Claude Code's

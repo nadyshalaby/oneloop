@@ -1,5 +1,5 @@
 #!/bin/bash
-# oneloop status line, set up once by hand: bash bin/setup-statusline.sh [--check | --remove | --force]
+# oneloop status line, set up once by hand: bash tools/setup-statusline.sh [--check | --remove | --force]
 # A plugin cannot set Claude Code's status line, so this writes one `statusLine` entry into
 # ~/.claude/settings.json: a command that finds the installed oneloop plugin through
 # installed_plugins.json on every render (the install path changes with each version), runs its

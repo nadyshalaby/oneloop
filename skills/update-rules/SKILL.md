@@ -27,7 +27,7 @@ release it in one step, the same way the law's 1.11 ships anything else.
 | The one helper, the read-only reader | `agents/er-reader.md`, served as `oneloop:er-reader` | its description in every session's agent list; the body when sent |
 | Detail one step or command reads | `references/<nn>-*/<n.n>-*.md` | only when read |
 | Enforced by a machine at the tool boundary | `hooks/<name>.sh`, wired in `hooks/hooks.json` under `${CLAUDE_PLUGIN_ROOT}` | a process on every matching event |
-| How the rules reach Claude Code | `.claude-plugin/plugin.json` (the plugin, its version), `.claude-plugin/marketplace.json` (this repository as its own marketplace), `hooks/hooks.json`; `bin/setup-statusline.sh` for the status line, the one thing a plugin cannot set | nothing per turn |
+| How the rules reach Claude Code | `.claude-plugin/plugin.json` (the plugin, its version), `.claude-plugin/marketplace.json` (this repository as its own marketplace), `hooks/hooks.json`; `tools/setup-statusline.sh` for the status line, the one thing a plugin cannot set | nothing per turn |
 
 Put a rule on the cheapest layer that still binds when it must: the core only for what every
 task needs, the code rules for what only writing code needs (the core keeps a one-line summary
@@ -91,7 +91,7 @@ hook points and Claude fixes; no hook asks or blocks (the law, Guards).
    session, or on the user's word; no new check is watched failing on the old text.
 6. **Run everything, on the exact commit you will ship.** Every `*.test.sh` in the worktree
    (`find . -name '*.test.sh' -not -path './.git/*'`, each run, each result line pasted),
-   `shellcheck -x -P SCRIPTDIR -S style bin/*.sh hooks/*.sh hooks/tests/*.sh tests/*.sh`, and
+   `shellcheck -x -P SCRIPTDIR -S style tools/*.sh hooks/*.sh hooks/tests/*.sh tests/*.sh`, and
    `claude plugin validate --strict .` in the worktree when the Claude Code CLI is installed (under
    OpenCode the validator is absent, and `tests/plugin.test.sh` with `tests/opencode.test.sh` are
    the manifest check). Every file green, no finding, with one

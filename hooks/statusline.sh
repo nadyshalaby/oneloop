@@ -3,7 +3,7 @@
 # branch and dirty state, and the model. The second holds the meters: the context in use,
 # session uptime, the claude.ai plan usage and how often the conversation was compacted; it is
 # left out while all are empty.
-# Receives Claude Code's status-line JSON on stdin; bin/setup-statusline.sh points settings.json's
+# Receives Claude Code's status-line JSON on stdin; tools/setup-statusline.sh points settings.json's
 # statusLine here.
 # It is re-rendered continuously, so the compaction scan keeps a cursor per transcript and
 # reads only the bytes added since the last render. Runs on the bash macOS ships (3.2).

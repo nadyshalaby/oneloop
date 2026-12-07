@@ -24,7 +24,12 @@ One entry per version, newest first. The README says what the setup is now; this
   OpenCode 2.3.2 server running this copy: the agent listed and answering, the start, stop,
   turn-end and error lines on the progress log, a risk pointer from an `AGENTS.md`, and the
   re-anchor quoted after a compaction but not in a fresh session. The status line stays Claude
-  Code's. Tests: `tests/opencode.test.sh` 23 to 53 checks, new cases in the risk-zone, edit-guard
+  Code's, and its setup moves from `bin/setup-statusline.sh` to `tools/setup-statusline.sh`, at
+  the user's pick ("Move bin/ out first"): the release check showed "claude.ai refuses a plugin
+  with files in its bin/ folder", already true of 17.0.1; the map, the lint command, this
+  repository's `risk_regex`, the README, the release guide and the tests follow, and a status
+  line already set keeps working (it runs `hooks/statusline.sh`, never the setup). Tests:
+  `tests/opencode.test.sh` 23 to 53 checks, new cases in the risk-zone, edit-guard
   and notifier hook tests. No rule changed; both law files keep their sizes (core 90 lines,
   12,994 characters; code rules 53, 8,588).
 - **17.0.1**: the release guide names the client in use, at the user's word ("cleanup the side

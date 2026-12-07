@@ -2,7 +2,7 @@
 # Guard: every hook hooks/hooks.json runs is a script that exists in hooks/, every command
 # reaches it through the plugin root Claude Code expands (`${CLAUDE_PLUGIN_ROOT}/hooks/`), every
 # hook script that reads Claude Code's event input is wired to an event, the fragment sets no
-# status line (a plugin cannot; bin/setup-statusline.sh does), the one hook that reaches the
+# status line (a plugin cannot; tools/setup-statusline.sh does), the one hook that reaches the
 # Bash tool is the commit check (it asks, never blocks; git safety itself binds through the
 # law), the prompt hook carries no matcher, because UserPromptSubmit takes none, and the loop's
 # hooks sit where the law puts them (the law, in two parts, on every session start; the one-line reminder

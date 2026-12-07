@@ -4,7 +4,7 @@ The map for this repository: the checks, where things live, where to start. Read
 
 ## The checks
 
-- lint: `shellcheck -x -P SCRIPTDIR -S style bin/*.sh hooks/*.sh hooks/tests/*.sh tests/*.sh`
+- lint: `shellcheck -x -P SCRIPTDIR -S style tools/*.sh hooks/*.sh hooks/tests/*.sh tests/*.sh`
 - typecheck: none
 - test: `find . -name '*.test.sh' -not -path './.git/*' | while read -r t; do bash "$t" | tail -n 1; done`
 - ui_check: none
@@ -18,7 +18,7 @@ The map for this repository: the checks, where things live, where to start. Read
 - `hooks/`: `hooks.json` (the wiring), the hook scripts, their shared helpers (`hook-input.sh`, `progress-log.sh`, `path-kind.sh`) and `hooks/tests/`.
 - `opencode/`: `plugin.js`, the OpenCode 2.x entry that `package.json` exports for `opencode plugin add`: it hands OpenCode the law, the skills, the helper agent (`register-agents.js`), the guards' pointers and the notifier's events (`watch-events.js`) through the same hook scripts (`run-hook.js`).
 - `settings/`: `loop.json`, the loop's defaults.
-- `bin/`: `setup-statusline.sh`, the one-time status line setup, the one thing a plugin cannot wire.
+- `tools/`: `setup-statusline.sh`, the one-time status line setup, the one thing a plugin cannot wire (kept out of `bin/`, which claude.ai refuses in a plugin).
 - `references/`: the numbered pages the law cites, one file each, grouped by number.
 - `tests/`: the repository's own tests and their fixtures (`tests/fixtures/`).
 - `.oneloop-todos/`: this repository's own checklist, `TODO.md` and `TODO.archive.md`, hidden at the project root and kept out of git by `.gitignore`.
@@ -45,4 +45,4 @@ The map for this repository: the checks, where things live, where to start. Read
 - Rule changes ship through `/oneloop:update-rules`: worktree, tests, changelog and version, push, `claude plugin update` or `opencode plugin update`, fresh-session check.
 - Commits: explicit paths, one-line message, no attribution trailer.
 
-risk_regex: \.claude-plugin/|settings/|bin/|hooks/[^/]*\.(sh|json)$
+risk_regex: \.claude-plugin/|settings/|tools/|hooks/[^/]*\.(sh|json)$
