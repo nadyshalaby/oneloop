@@ -142,12 +142,19 @@ claude plugin uninstall oneloop@oneloop   # then bin/setup-statusline.sh --remov
 
 ### OpenCode
 
-The same law, guards and skills run in OpenCode 2.x (1.x has another plugin system), from the
-same hook scripts: `opencode/plugin.js` hands every request the law, registers each skill as
-`oneloop:<name>` and as the typed command `/oneloop:<name>`, and feeds every edit, write, patch,
-read and shell call to the guards, whose pointers arrive at the end of the tool's output; the
-scope guard reads the turn's text from the session's own messages. Needs bash, `jq` and git access to the
-repository; OpenCode runs the plugin itself (only `tests/opencode.test.sh` needs `node`).
+The same law, guards, skills, helper and notifier run in OpenCode 2.x (1.x has another plugin
+system), from the same hook scripts: `opencode/plugin.js` hands every request the law (with the
+re-anchor once the session was compacted), registers each skill as `oneloop:<name>` and as the
+typed command `/oneloop:<name>`, and the read-only helper as the subagent `oneloop:er-reader`;
+it feeds every edit, write, patch, read and shell call (in the call's `workdir` when it has one)
+to the guards, whose pointers arrive at the end of the tool's output, and the scope guard reads
+the turn's text from the session's own messages; and OpenCode's events reach the notifier as
+Claude Code's do: a turn's end, a permission prompt or a question, a failed run, a helper sent or
+back, each on the progress log and, but for the helper lines, on the desktop, titled OpenCode.
+A project whose map is an `AGENTS.md` (OpenCode's name, read where there is no `CLAUDE.md`)
+gives the guards its `risk_regex:` and Key directories, in either client. Needs bash, `jq` and
+git access to the repository; OpenCode runs the plugin itself (only `tests/opencode.test.sh`
+needs `node`).
 
 ```
 opencode plugin add git+https://github.com/nadyshalaby/oneloop.git
@@ -159,8 +166,9 @@ A second `add` keeps the copy OpenCode already cached; `update` is what fetches 
 runs inside OpenCode's background server, which loads the new copy at once: open sessions carry
 on with it, nothing to restart.
 
-One thing stays Claude Code's: the read-only helper `oneloop:er-reader` (an OpenCode 2.x plugin
-cannot add an agent).
+One thing stays Claude Code's: the status line (`bin/setup-statusline.sh`). OpenCode's terminal
+UI takes its own kind of plugin (Solid components in its footer and sidebar slots), and none is
+written for it yet.
 
 Coming from the installer-era harness: unwire it first with `bash <old checkout>/install.sh --uninstall`,
 which puts your `CLAUDE.md` and `settings.json` back and removes its links and its copy of the
@@ -290,6 +298,9 @@ hooks/hooks.json                the wiring: which script runs on which event
 hooks/                          the nine hook scripts, their shared helpers and their tests
 bin/setup-statusline.sh         the one-time status line setup, the one thing a plugin cannot wire
 opencode/plugin.js              the OpenCode 2.x entry: the law, the skills and the guards through the same hook scripts
+opencode/register-agents.js     agents/*.md as OpenCode subagents, read-only by their tools
+opencode/watch-events.js        OpenCode's events fed to the notifier as Claude Code's
+opencode/run-hook.js            how the entry runs a hook script; opencode/front-matter.js reads a skill's or agent's header
 package.json                    the OpenCode package `opencode plugin add` installs, exporting opencode/plugin.js
 .oneloop-todos/                 this repository's own checklist, hidden and gitignored: TODO.md, one line per task, and TODO.archive.md, the ticked ones
 references/                     72 pages, one file each, numbered as the law cites them

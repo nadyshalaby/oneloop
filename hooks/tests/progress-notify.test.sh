@@ -110,6 +110,12 @@ test_subagent_lines() {
   assert_eq "helper lines raise no desktop notification" "$before" "$(count_argv_lines)"
 }
 
+# 17.1.0: the OpenCode entry sets ONELOOP_CLIENT, so the notification names the client waiting.
+test_the_title_names_the_client() {
+  printf '%s' '{"hook_event_name":"Notification","cwd":"/tmp/proj","notification_type":"permission_prompt","message":"shell git push"}' | ONELOOP_CLIENT=OpenCode bash "$SCRIPT"
+  assert_eq "ONELOOP_CLIENT names the client in the title" "OpenCode needs you · proj" "$(tail -n 1 "$ARGV")"
+}
+
 test_stop_notifies_with_the_first_prose_line
 test_every_turn_end_notifies
 test_notification_event
@@ -120,4 +126,5 @@ test_jq_missing
 test_notifier_failure
 test_stop_failure
 test_subagent_lines
+test_the_title_names_the_client
 report

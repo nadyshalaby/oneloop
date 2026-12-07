@@ -6,6 +6,8 @@
 # desktop notification when a turn ends (in the loop every turn end is a wait for you: the
 # scope line, a question, or the final reply), when Claude is blocked on input, and when a turn
 # died on an error.
+# The OpenCode entry feeds it OpenCode's matching events and sets ONELOOP_CLIENT=OpenCode, so the
+# notification names the client that is waiting (Claude when unset).
 # Every exit is 0: a notifier must never fail the hook that called it. A notifier that could
 # not deliver says so on its own log line instead of failing silently.
 set -u
@@ -19,6 +21,7 @@ here=${BASH_SOURCE[0]%/*}
 . "$here/progress-log.sh"
 
 BODY_CHARS=200
+CLIENT="${ONELOOP_CLIENT:-Claude}"
 
 # Title and body travel as arguments, never as AppleScript source, so a quote in a directory
 # name or in a reply cannot end the string early or run as code. Returns the notifier's own
@@ -41,7 +44,7 @@ read_first_prose_line() {
 on_stop() {
   summary=$(read_first_prose_line "$(hook_field '.last_assistant_message // empty')")
   outcome=""
-  notify_desktop "Claude · $project" "$summary" || outcome=" | notify-failed"
+  notify_desktop "$CLIENT · $project" "$summary" || outcome=" | notify-failed"
   append_log "$project" "stop | $summary$outcome"
 }
 
@@ -49,7 +52,7 @@ on_notification() {
   kind=$(hook_field '.notification_type // "notification"')
   text=$(hook_field '.message // .title // empty' | cut -c1-"$BODY_CHARS")
   outcome=""
-  notify_desktop "Claude needs you · $project" "$text" || outcome=" | notify-failed"
+  notify_desktop "$CLIENT needs you · $project" "$text" || outcome=" | notify-failed"
   append_log "$project" "waiting | $kind | $text$outcome"
 }
 
@@ -57,7 +60,7 @@ on_stop_failure() {
   kind=$(hook_field '.error_type // "unknown"')
   text=$(hook_field '.error_message // empty' | cut -c1-"$BODY_CHARS")
   outcome=""
-  notify_desktop "Claude stopped on an error · $project" "$kind: $text" || outcome=" | notify-failed"
+  notify_desktop "$CLIENT stopped on an error · $project" "$kind: $text" || outcome=" | notify-failed"
   append_log "$project" "error | $kind | $text$outcome"
 }
 

@@ -181,11 +181,11 @@ point() {
   emit "engineering law (1.1, 2.2, 3.4): this edit adds $breaks.$clauses$more Fix it now: nothing blocks this edit; fix each named line in your next edit, never route around it. A technical exception stays only as a comment on the line, \`law-exception: <what the technology needs>\`, and is listed in the final reply. The patterns are the law scout's (9.5), run over the edit."
 }
 
-# map_folders <root>: the top-level folders the project map's Key directories list, one per line
+# map_folders <map>: the top-level folders the project map's Key directories list, one per line
 # (`- \`src/\`: …` and `- \`src/components/\` …` both name `src`).
 map_folders() {
   tick=$(printf '\140')
-  sed -n -E '/^#+ .*[Dd]irectories/,/^#+ /p' "$1/CLAUDE.md" 2>/dev/null | sed -n -E "s#^- ${tick}\\.?/?([^${tick}/]+)(/[^${tick}]*)?${tick}.*#\\1#p"
+  sed -n -E '/^#+ .*[Dd]irectories/,/^#+ /p' "$1" 2>/dev/null | sed -n -E "s#^- ${tick}\\.?/?([^${tick}/]+)(/[^${tick}]*)?${tick}.*#\\1#p"
 }
 
 # nearest_dir <path>: the closest existing directory on the path, for a file whose folder is new.
@@ -207,10 +207,11 @@ unlisted_folder() {
   under=${physical#"$root"/}
   folder=${under%%/*}
   case "$folder" in .*) return 0 ;; esac
-  listed=$(map_folders "$root")
+  map=$(map_file "$root") || return 0
+  listed=$(map_folders "$map")
   [ -n "$listed" ] || return 0
   printf '%s\n' "$listed" | grep -qx -F -- "$folder" && return 0
-  printf 'folder.unlisted %s:1:%s/ is not among the Key directories of %s/CLAUDE.md (%s)\n' "$rel" "$folder" "${root##*/}" "$(printf '%s' "$listed" | tr '\n' ' ' | sed 's/ $//')"
+  printf 'folder.unlisted %s:1:%s/ is not among the Key directories of %s/%s (%s)\n' "$rel" "$folder" "${root##*/}" "${map##*/}" "$(printf '%s' "$listed" | tr '\n' ' ' | sed 's/ $//')"
 }
 
 # judge: point at every rule whose count grows from the old text to the new (a new file has no old

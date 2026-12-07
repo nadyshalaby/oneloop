@@ -2,6 +2,31 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **17.1.0**: OpenCode gets everything the plugin carries that its API allows, at the user's
+  words ("make the plugin more opencode compatible and support everything we have made for claude
+  as well. so both harness are making use of the plugin as much as possible"; "don't forget to
+  update locally installed versions as well"). Read from OpenCode's v2.4.5 source and checked in
+  v2.2.1 and v2.3.2: `opencode/register-agents.js` adds every `agents/<name>.md` as the subagent
+  `oneloop:<name>` (`ctx.agent.transform`, which has created agents since 2.2.1, so the 16.2.0
+  line "a plugin cannot add an agent" was wrong): its description, its body as the system prompt,
+  `maxTurns` as the step cap, and its `tools:` as the only actions it has (deny all, then allow
+  each, as OpenCode's own explore agent is built); `opencode/watch-events.js` feeds OpenCode's
+  events to `hooks/progress-notify.sh` as Claude Code's (`session.execution.succeeded` is Stop, or
+  SubagentStop in a subagent's session; `session.execution.failed` StopFailure; `permission.asked`
+  and `form.created` Notification), and a `subagent` call is SubagentStart; the `compaction`
+  session hook marks the session, so its later requests carry part 2 with the compaction
+  re-anchor; a `shell` call's `workdir` is the cwd the commit guard judges. In both clients the
+  project map is its `CLAUDE.md`, else its `AGENTS.md` (OpenCode reads `AGENTS.md` and falls
+  back to `CLAUDE.md` only where none exists): `map_file` in `hooks/path-kind.sh`, read by the
+  risk-zone guard's `risk_regex:` and the edit guard's Key directories. The notifier's title names
+  the client (`ONELOOP_CLIENT`, Claude when unset). The hook runner and the header reader move to
+  `opencode/run-hook.js` and `opencode/front-matter.js`, now used twice. Proven live on a private
+  OpenCode 2.3.2 server running this copy: the agent listed and answering, the start, stop,
+  turn-end and error lines on the progress log, a risk pointer from an `AGENTS.md`, and the
+  re-anchor quoted after a compaction but not in a fresh session. The status line stays Claude
+  Code's. Tests: `tests/opencode.test.sh` 23 to 53 checks, new cases in the risk-zone, edit-guard
+  and notifier hook tests. No rule changed; both law files keep their sizes (core 90 lines,
+  12,994 characters; code rules 53, 8,588).
 - **17.0.1**: the release guide names the client in use, at the user's word ("cleanup the side
   find and remove any stale instructions/ files/ code and push"): `/oneloop:update-rules` now
   checks, validates, refreshes and verifies with `opencode plugin update`, `opencode plugin list`

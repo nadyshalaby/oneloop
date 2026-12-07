@@ -6,7 +6,7 @@
 # an edit that went through (PostToolUse) is recorded, so the next one to that file in the same
 # session passes; one that did not go through is pointed at again; another session is pointed at
 # afresh; a path outside the zones, another tool, another event or unreadable input prints
-# nothing. The regex comes from settings/loop.json unless the repo's CLAUDE.md sets its own
+# nothing. The regex comes from settings/loop.json unless the repo's map (CLAUDE.md, else AGENTS.md) sets its own
 # `risk_regex:` line. RISK_ZONE_SH points the test at another copy of the script, for a watched
 # failure; the copy needs hook-input.sh, progress-log.sh and path-kind.sh beside it.
 # shellcheck source-path=SCRIPTDIR
@@ -101,6 +101,18 @@ test_the_map_overrides_the_default_regex() {
   rm "$P/CLAUDE.md"
 }
 
+# 17.1.0: OpenCode's map is AGENTS.md; a project without a CLAUDE.md is read from it, and one with
+# both keeps CLAUDE.md.
+test_agents_md_is_the_map_without_a_claude_md() {
+  printf '# map\nrisk_regex: ui/\n' > "$P/AGENTS.md"
+  assert_eq "an AGENTS.md alone sets the regex" first "$(pre Edit "$P/src/ui/Card.tsx" s8)"
+  assert_contains "with its word" "matches ${TICK}ui/${TICK}" "$(last additionalContext)"
+  printf '# map\nrisk_regex: api/\n' > "$P/CLAUDE.md"
+  assert_eq "beside a CLAUDE.md, the CLAUDE.md wins" first "$(pre Edit "$P/src/api/route.ts" s9)"
+  assert_eq "and the AGENTS.md line is not read" pass "$(pre Edit "$P/src/ui/Card.tsx" s9)"
+  rm "$P/CLAUDE.md" "$P/AGENTS.md"
+}
+
 test_the_config_is_the_default_and_no_regex_is_silence() {
   mkdir -p "$WORK/er/settings"
   printf '{"risk_regex":"ui/"}\n' > "$WORK/er/settings/loop.json"
@@ -125,6 +137,7 @@ test_every_edit_tool_and_only_those
 test_paths_outside_the_zones_pass
 test_the_matched_word_is_the_first_alternative_that_matches
 test_the_map_overrides_the_default_regex
+test_agents_md_is_the_map_without_a_claude_md
 test_the_config_is_the_default_and_no_regex_is_silence
 test_bad_input
 report

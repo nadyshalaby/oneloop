@@ -1,99 +1,49 @@
 // oneloop for OpenCode 2.x. Every guard stays the bash hook under hooks/: this entry feeds each
 // one the JSON Claude Code would send and hands its additionalContext to the model, so the law,
-// the pointers and the skills match the Claude Code plugin with one copy of each rule.
-import { spawn } from "node:child_process"
+// the pointers, the skills, the helper agent and the notifier match the Claude Code plugin with
+// one copy of each rule.
 import { readdir, readFile, rm, writeFile } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
-import { fileURLToPath } from "node:url"
+import { readFrontMatter } from "./front-matter.js"
+import { registerAgents } from "./register-agents.js"
+import { hookContext, logLine, pluginRoot, runHook } from "./run-hook.js"
+import { watchEvents } from "./watch-events.js"
 
-const root = fileURLToPath(new URL("..", import.meta.url))
-
-// runHook: what one hook script prints for the JSON it is fed; a hook that cannot run gives a
-// line saying so, never a failed tool call (a hook never blocks on its own bug).
-function runHook(hook) {
-  return new Promise((resolve) => {
-    const script = path.join(root, "hooks", hook.script)
-    const child = spawn("bash", [script, ...(hook.args ?? [])], { cwd: hook.cwd, timeout: 20000 })
-    let stdout = ""
-    child.stdout.on("data", (chunk) => { stdout += chunk })
-    child.on("error", (error) => resolve(`oneloop: ${hook.script} did not run (${error.message})`))
-    child.stdin.on("error", (error) => resolve(`oneloop: ${hook.script} closed its input (${error.message})`))
-    child.on("close", () => resolve(stdout))
-    child.stdin.end(JSON.stringify(hook.payload))
-  })
-}
-
-// contextOf: the additionalContext in a hook's JSON output, its plain text otherwise.
-function contextOf(stdout, script) {
-  const text = stdout.trim()
-  if (!text.startsWith("{")) return text
-  try {
-    return JSON.parse(text).hookSpecificOutput?.additionalContext ?? ""
-  } catch (error) {
-    return `oneloop: ${script} printed unreadable JSON (${error.message})`
-  }
-}
-
-async function hookContext(hook) {
-  return contextOf(await runHook(hook), hook.script)
-}
+const NAMES_NOTE = "oneloop in OpenCode. The law below was written for Claude Code; here AskUserQuestion is the `question` tool, a `oneloop:<name>` skill or `/oneloop:<name>` command is loaded with the `skill` tool (id `oneloop:<name>`), Edit, Write, Read and Bash are `edit` (or `patch`), `write`, `read` and `shell`, the helper `oneloop:er-reader` is the subagent of that name, sent through the `subagent` tool, the project's map is its CLAUDE.md, else its AGENTS.md, and a guard's pointer arrives at the end of the tool's output."
 
 // lawParts: the system parts every request carries: how the law's Claude Code names map here,
-// the law's two parts as SessionStart hands them over, and the loop reminder.
+// the law's two parts as SessionStart hands them over, and the loop reminder; `compacted` swaps
+// part 2 for the one a compaction gets, with its re-anchor.
 async function lawParts(directory) {
-  const start = { hook_event_name: "SessionStart", source: "startup", session_id: "opencode", cwd: directory }
+  const start = (source) => ({ hook_event_name: "SessionStart", source, session_id: "opencode", cwd: directory })
   const prompt = { hook_event_name: "UserPromptSubmit", cwd: directory }
-  const texts = [
-    "oneloop in OpenCode. The law below was written for Claude Code; here AskUserQuestion is the `question` tool, a `oneloop:<name>` skill or `/oneloop:<name>` command is loaded with the `skill` tool (id `oneloop:<name>`), Edit, Write, Read and Bash are `edit` (or `patch`), `write`, `read` and `shell`, a guard's pointer arrives at the end of the tool's output, and `oneloop:er-reader` does not exist here: search yourself.",
-    await hookContext({ script: "session-start.sh", args: ["1"], payload: start, cwd: directory }),
-    await hookContext({ script: "session-start.sh", args: ["2"], payload: start, cwd: directory }),
-    await hookContext({ script: "loop-reminder.sh", payload: prompt, cwd: directory }),
-  ]
-  return texts.filter(Boolean).map((text) => ({ type: "text", text }))
-}
-
-function unquote(value) {
-  const quoted = /^(["'])([\s\S]*)\1$/.exec(value)
-  if (!quoted) return value
-  return quoted[1] === "'" ? quoted[2].replaceAll("''", "'") : quoted[2]
-}
-
-// headerFields: the top-level `key: value` lines of a YAML header; a folded `>-` block's lines
-// are joined with spaces.
-function headerFields(header) {
-  const fields = {}
-  let blockKey = ""
-  for (const line of header.split("\n")) {
-    const field = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line)
-    if (field) {
-      blockKey = /^[>|][-+]?$/.test(field[2]) ? field[1] : ""
-      fields[field[1]] = blockKey ? "" : unquote(field[2])
-    } else if (blockKey) {
-      fields[blockKey] = `${fields[blockKey]} ${line.trim()}`.trim()
-    }
-  }
-  return fields
+  const [one, two, twoCompacted, reminder] = await Promise.all([
+    hookContext({ script: "session-start.sh", args: ["1"], payload: start("startup"), cwd: directory }),
+    hookContext({ script: "session-start.sh", args: ["2"], payload: start("startup"), cwd: directory }),
+    hookContext({ script: "session-start.sh", args: ["2"], payload: start("compact"), cwd: directory }),
+    hookContext({ script: "loop-reminder.sh", payload: prompt, cwd: directory }),
+  ])
+  const parts = (texts) => texts.filter(Boolean).map((text) => ({ type: "text", text }))
+  return { fresh: parts([NAMES_NOTE, one, two, reminder]), compacted: parts([NAMES_NOTE, one, twoCompacted, reminder]) }
 }
 
 // readSkill: skills/<name>/SKILL.md as the skill `oneloop:<name>`, the name Claude Code types.
 async function readSkill(name) {
-  const file = path.join(root, "skills", name, "SKILL.md")
-  const markdown = await readFile(file, "utf8")
-  const parts = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(markdown)
-  const fields = parts ? headerFields(parts[1]) : {}
+  const file = path.join(pluginRoot, "skills", name, "SKILL.md")
+  const { fields, body } = readFrontMatter(await readFile(file, "utf8"))
   return {
     id: `oneloop:${name}`,
     name: `oneloop:${name}`,
     description: fields.description,
     autoinvoke: fields["disable-model-invocation"] !== "true",
     path: file,
-    content: parts ? parts[2] : markdown,
+    content: body,
   }
 }
 
 async function loadSkills() {
-  const entries = await readdir(path.join(root, "skills"), { withFileTypes: true })
+  const entries = await readdir(path.join(pluginRoot, "skills"), { withFileTypes: true })
   return Promise.all(entries.filter((entry) => entry.isDirectory()).map((entry) => readSkill(entry.name)))
 }
 
@@ -115,13 +65,20 @@ function patchCalls(patchText, directory) {
     : { tool_name: "Edit", tool_input: { file_path: section.file, old_string: section.removed.join("\n"), new_string: section.added.join("\n") } })
 }
 
+// shellCall: a `shell` call as Bash; a `workdir` is the cwd the guards judge it in, as the
+// command runs there.
+function shellCall(input, directory) {
+  const call = { tool_name: "Bash", tool_input: { command: input.command } }
+  return typeof input.workdir === "string" ? { ...call, cwd: path.resolve(directory, input.workdir) } : call
+}
+
 // claudeCalls: the Claude Code tool calls one OpenCode call stands for.
 function claudeCalls(tool, input, directory) {
   const file = typeof input.path === "string" ? path.resolve(directory, input.path) : ""
   if (tool === "edit") return [{ tool_name: "Edit", tool_input: { file_path: file, old_string: input.oldString, new_string: input.newString } }]
   if (tool === "write") return [{ tool_name: "Write", tool_input: { file_path: file, content: input.content } }]
   if (tool === "read") return [{ tool_name: "Read", tool_input: { file_path: file } }]
-  if (tool === "shell") return [{ tool_name: "Bash", tool_input: { command: input.command } }]
+  if (tool === "shell") return [shellCall(input, directory)]
   if (tool === "patch") return patchCalls(input.patchText, directory)
   return []
 }
@@ -155,7 +112,7 @@ async function writeTranscript(session, event) {
   return file
 }
 
-async function guardContexts(call, payload, directory) {
+function guardContexts(call, payload, directory) {
   return Promise.all(guardsOf(call.tool_name).map((script) => hookContext({ script, payload, cwd: directory })))
 }
 
@@ -172,7 +129,7 @@ async function pointersFor(event, ctx) {
     texts.push(`oneloop: the scope guard could not read this session's messages (${error.message}), so it did not check the scope line.`)
   }
   for (const call of calls) {
-    const payload = { ...call, hook_event_name: "PreToolUse", session_id: event.sessionID, cwd: directory, transcript_path: transcript }
+    const payload = { hook_event_name: "PreToolUse", session_id: event.sessionID, cwd: directory, transcript_path: transcript, ...call }
     texts.push(...(await guardContexts(call, payload, directory)).filter(Boolean))
   }
   if (transcript) await rm(transcript, { force: true })
@@ -189,6 +146,13 @@ function runSkillCommand(session, skillID, invocation) {
     skills: [...(invocation.prompt.skills ?? []), { id: skillID }],
     delivery: invocation.delivery,
   })
+}
+
+// noteHelperStart: a `subagent` call as SubagentStart, the progress log's line for a helper sent.
+function noteHelperStart(event, directory) {
+  const input = event.input ?? {}
+  const payload = { hook_event_name: "SubagentStart", cwd: directory, agent_type: input.agent, task_description: input.description }
+  return runHook({ script: "progress-notify.sh", payload, cwd: directory })
 }
 
 // recordEdits: the PostToolUse half of the risk-zone guard, so an edited file is not pointed at again.
@@ -208,9 +172,12 @@ export default {
   id: "oneloop",
   async setup(ctx) {
     const directory = ctx.location.directory
-    const system = await lawParts(directory)
-    const skills = await loadSkills()
+    const [law, skills] = await Promise.all([lawParts(directory), loadSkills(), registerAgents(ctx)])
     const pointers = new Map()
+    const compacted = new Set()
+    const watching = new AbortController()
+    watchEvents(ctx, watching.signal)
+      .catch((error) => watching.signal.aborted || logLine(directory, `notify | events | stopped (${error.message})`))
     await ctx.skill.transform((editor) => {
       skills.filter((skill) => !editor.get(skill.id)).forEach((skill) => editor.add(skill))
     })
@@ -221,10 +188,16 @@ export default {
         execute: (invocation) => runSkillCommand(ctx.session, skill.id, invocation),
       }))
     })
+    // A compaction request runs this hook before its summary is written, so the next request
+    // already carries the re-anchor.
+    await ctx.session.hook("compaction", (event) => {
+      compacted.add(event.sessionID)
+    })
     await ctx.session.hook("context", (event) => {
-      event.system.push(...system) // law-exception: an OpenCode hook takes its change by mutating the event
+      event.system.push(...(compacted.has(event.sessionID) ? law.compacted : law.fresh)) // law-exception: an OpenCode hook takes its change by mutating the event
     })
     await ctx.tool.hook("execute.before", async (event) => {
+      if (event.tool === "subagent") await noteHelperStart(event, directory)
       const text = await pointersFor(event, ctx)
       if (text) pointers.set(event.id, text)
     })
@@ -235,5 +208,6 @@ export default {
       if (["edit", "write", "patch"].includes(event.tool)) await recordEdits(event, directory)
       if (text) event.result.content = withPointers(event.result.content, text) // law-exception: an OpenCode hook takes its change by mutating the event
     })
+    return () => watching.abort()
   },
 }

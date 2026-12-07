@@ -1,7 +1,7 @@
 #!/bin/bash
-# Used by the code-rules hook and the risk-zone guard: the path as the project knows it, and
-# what kind of file it names, by the law's own definitions (the code rules, production code)
-# and the law scout's globs (9.5).
+# Used by the code-rules hook, the edit guard and the risk-zone guard: the path as the project
+# knows it, what kind of file it names, by the law's own definitions (the code rules, production
+# code) and the law scout's globs (9.5), and where the project's map is.
 # File-name globs look at the name alone and directory globs at the path, so a directory
 # that happens to be called `x.test.y` does not turn everything under it into a test file.
 
@@ -43,4 +43,13 @@ relative_path() {
   fi
   case "/$known/" in */../*) known=${1##*/} ;; esac
   printf '%s' "$known"
+}
+
+# map_file <dir>: the project map in <dir>: its CLAUDE.md, else its AGENTS.md, the name OpenCode
+# reads (it falls back to CLAUDE.md only where no AGENTS.md exists); fails when neither is there.
+map_file() {
+  for name in CLAUDE.md AGENTS.md; do
+    [ -f "$1/$name" ] && { printf '%s' "$1/$name"; return 0; }
+  done
+  return 1
 }

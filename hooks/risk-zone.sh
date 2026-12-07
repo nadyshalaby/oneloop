@@ -8,8 +8,8 @@
 # in at most 5 lines in the final reply, and ask first, through AskUserQuestion, only for a change
 # Claude itself judges critical. On PostToolUse for the same tools it records an edit that went
 # through, so later edits to the same file in the same session are not pointed at again.
-# The regex is `risk_regex` in settings/loop.json, unless the project's CLAUDE.md (the map) sets
-# its own on a `risk_regex:` line. The path is matched as the project knows it (relative to the
+# The regex is `risk_regex` in settings/loop.json, unless the project's map (its CLAUDE.md, else
+# its AGENTS.md) sets its own on a `risk_regex:` line. The path is matched as the project knows it (relative to the
 # git root, else the session's cwd). Unreadable input, another tool or event, no regex, or a
 # path outside the zones is nothing to judge: exit 0 with no output.
 set -u
@@ -27,14 +27,13 @@ here=${BASH_SOURCE[0]%/*}
 CONFIG="${ONELOOP_HOME:-$(cd -P "$here/.." && pwd)}/settings/loop.json"
 STATE_DIR="${TMPDIR:-/tmp}/oneloop-risk"
 
-# project_map <path>: the CLAUDE.md of the repository the file is in, else the cwd's, else nothing.
+# project_map <path>: the map of the repository the file is in, else the cwd's, else nothing.
 project_map() {
   dir=${1%/*}
   [ "$dir" = "$1" ] && dir=.
   top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)
-  if [ -n "$top" ] && [ -f "$top/CLAUDE.md" ]; then printf '%s' "$top/CLAUDE.md"
-  elif [ -n "$cwd" ] && [ -f "$cwd/CLAUDE.md" ]; then printf '%s' "$cwd/CLAUDE.md"
-  fi
+  [ -n "$top" ] && map_file "$top" && return
+  [ -n "$cwd" ] && map_file "$cwd"
 }
 
 # risk_regex <path>: the map's own `risk_regex:` line when it has one, else the config's default.

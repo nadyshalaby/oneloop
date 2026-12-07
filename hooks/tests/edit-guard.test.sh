@@ -269,6 +269,10 @@ test_a_new_file_under_an_unlisted_folder_is_pointed_at() {
   expect_write allow 'a new file under a dotfolder'                  "$P/.github/x.ts" 'export const ok = 1'
   rm "$P/CLAUDE.md"
   expect_write allow 'no Key directories, no folder rule'            "$P/lib/y.ts" 'export const ok = 1'
+  printf "# p\n\n## Key directories\n\n- \`src/\`: the code.\n" > "$P/AGENTS.md"
+  expect_write fix   'an AGENTS.md alone is the map (17.1.0)'      "$P/lib/z.ts" 'export const ok = 1'
+  assert_contains "and the prompt names it" "lib/ is not among the Key directories of p/AGENTS.md (src)" "$(last_context)"
+  rm "$P/AGENTS.md"
 }
 
 build_fixture || { printf 'FAIL could not build the fixture repo\n'; exit 1; }
