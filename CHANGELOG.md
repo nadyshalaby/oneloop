@@ -2,6 +2,15 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **17.6.0**: The browser remembers what it learned about each site, the last of the user's
+  picked builds ("Site memory"). `note <site> "<text>"` keeps one dated line of know-how in
+  `<profile>.notes/<site>.md` (folder 700, files 600, the newest 60 per site), `notes [site]`
+  reads them back or lists every site with notes, and `open` and `goto` say when the site they
+  land on has some. A note shaped like a secret is refused, never stored masked (a fake
+  `sk_test_` key was refused), the same note is not kept twice, and one note is 300 characters at
+  most. A site is a host or a URL's host, "www." dropped: `..`, `../etc`, `/etc/passwd`, `a/b`,
+  `.example.com` and a tab title are refused, so no note lands outside the folder (all six
+  tried); a throwaway profile keeps its own notes beside it.
 - **17.5.0**: The browser's everyday abilities, the third of the user's picked builds ("Everyday
   abilities"); dialogs (17.3.0, 17.4.0) and starting Chrome when it is not running (17.3.0) were
   already there. `download <tab> "<name>"` clicks what starts a download and waits until the

@@ -21,8 +21,9 @@ export function createPacing() {
   return { front: null, focusSessions: new WeakMap(), readyAt: new WeakMap(), lastLoad: new Map() };
 }
 
-// The site a URL belongs to for pacing: its host without "www.", or null for chrome:, about: and file: pages.
-function siteOf(url) {
+// The site a URL belongs to (for pacing and site notes): its host without "www.", or null for
+// chrome:, about: and file: pages.
+export function siteOf(url) {
   if (!URL.canParse(url)) return null;
   const { protocol, hostname } = new URL(url);
   return protocol.startsWith('http') ? hostname.replace(/^www\./, '') : null;

@@ -8,7 +8,8 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { humanClick, humanScroll, pause } from './human.mjs';
 import { describeFields, fillField, findClickable, findField, Verdict } from './forms.mjs';
-import { bringForward, newTabBehind, waitForSite, waitToRead } from './pacing.mjs';
+import { addNote, notedSites, readNotes, siteNamed } from './notes.mjs';
+import { bringForward, newTabBehind, siteOf, waitForSite, waitToRead } from './pacing.mjs';
 import { redact } from './redact.mjs';
 
 const WAIT_MS = 15000;
@@ -97,6 +98,26 @@ async function visit(page, url) {
   page.off('response', noteStatus);
   print(`status ${response?.status() ?? 'none (a file or about: page has no network response)'}`);
   print(failures.length ? `${failures.length} failed request(s):\n  ${failures.slice(0, 10).join('\n  ')}` : 'no failed requests while loading');
+  await pointAtNotes(page.url());
+}
+
+// Where the page landed has notes from earlier jobs: say so, so they are read before acting.
+async function pointAtNotes(url) {
+  const site = siteOf(url);
+  const count = site ? (await readNotes(site)).length : 0;
+  if (count) print(`${count} note(s) on ${site} from earlier jobs: "notes ${site}" reads them`);
+}
+
+// One site's notes, or every site that has some.
+async function printNotes(ref) {
+  if (ref) {
+    const site = siteNamed(ref);
+    const notes = await readNotes(site);
+    print(notes.length ? `${site}:\n${notes.join('\n')}` : `no notes for ${site} yet`);
+    return;
+  }
+  const sites = await notedSites();
+  print(sites.length ? sites.map(({ site, count }) => `${site}  ${count} note(s)`).join('\n') : 'no site has notes yet');
 }
 
 async function frameText(frame) {
@@ -279,6 +300,8 @@ const SESSION_COMMANDS = Object.freeze({
   },
   run: (session, [file]) => runScript(session, file),
   dialog: answerDialog,
+  note: async (_session, [ref, ...words]) => print(await addNote(siteNamed(ref), words.join(' '))),
+  notes: (_session, [ref]) => printNotes(ref),
   notify: async (_session, [message]) => {
     await runFile('osascript', [...NOTIFY_SCRIPT, redact(message)]);
     print(`notified: ${message}`);

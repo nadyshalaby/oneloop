@@ -32,13 +32,15 @@ const USAGE = `usage: node browse.mjs <command> [tab] [arguments]
   secret <tab> '<json field>' <file> saves the field's value to a new owner-only file and prints only its length
   dialog <tab> accept|dismiss [text] answers the alert, confirm or prompt the tab is waiting on
   notify "<message>"                 a macOS notification: the browser needs the user
+  note <site> "<what was learned>"   one dated line of know-how kept for the site's next job; never a secret
+  notes [site]                       the site's notes, or every site that has some
   run <script.mjs>                  a flow no command covers: its default export gets { context, print }
   quit                               closes Chrome cleanly; the next command restores every tab and login
 <tab> is its number from "tabs", or any part of its URL or title; the newest match wins.
 fill kinds: text, select, check, pick (a click-to-open dropdown), combo (type, then choose), date, file.
 Secret-looking text in anything printed comes back as [hidden secret, N chars].`;
 
-const NEEDED_ARGUMENTS = Object.freeze({ start: 0, tabs: 0, quit: 0, open: 1, run: 1, goto: 2, close: 1, text: 1, fields: 1, fill: 2, click: 2, press: 2, scroll: 2, wait: 2, shot: 2, eval: 2, evalpage: 2, secret: 3, dialog: 2, download: 2, notify: 1 });
+const NEEDED_ARGUMENTS = Object.freeze({ start: 0, tabs: 0, quit: 0, open: 1, run: 1, goto: 2, close: 1, text: 1, fields: 1, fill: 2, click: 2, press: 2, scroll: 2, wait: 2, shot: 2, eval: 2, evalpage: 2, secret: 3, dialog: 2, download: 2, notify: 1, note: 2, notes: 0 });
 const START_WAIT_MS = 75000; // a 45 s launch and the close after a timeout; a driver that gives up ends sooner
 const POLL_MS = 250;
 const DRIVER = fileURLToPath(new URL('./driver.mjs', import.meta.url));

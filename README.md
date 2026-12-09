@@ -264,8 +264,10 @@ site are 2.2 to 3.7 s apart. Every value it enters is read back before anything 
 number box that turns `3,000 - 3,500` into `30,003,500` is caught, not sent.
 `skills/browser/scripts/browse.mjs` is the one-command client (`start`, `tabs`, `open`, `goto`,
 `close`, `text`, `fields`, `fill`, `click`, `download`, `press`, `scroll`, `wait`, `shot`, `eval`,
-`evalpage`, `secret`, `dialog`, `notify`, `run`, `quit`), and `botcheck.mjs`, run through it, proves the
-window clean on two public bot-check pages.
+`evalpage`, `secret`, `dialog`, `notify`, `note`, `notes`, `run`, `quit`), and `botcheck.mjs`, run
+through it, proves the window clean on two public bot-check pages. What a job learns about a site
+(the sign-in steps, where things are, what failed) is kept in an owner-only notes file per site
+for the next job, never a secret.
 
 Chrome restores its last session on every start, so every login (session-cookie ones too), all
 site data and the open tabs survive a quit or a restart. When a login runs out, Chrome fills the
@@ -306,7 +308,7 @@ law/engineering-law.md          the core law the session-start hook hands to eve
 law/engineering-code.md         the code rules the code-rules hook hands in with the first code file
 settings/loop.json              the loop's defaults: the four checks, the discovery budget, the two regexes
 skills/<command>/               one folder per command and per standalone skill; typed as /oneloop:<name>
-skills/browser/scripts/         the browser skill's scripts: setup, launch, the background driver and its one-command client, the secret mask, the bot check
+skills/browser/scripts/         the browser skill's scripts: setup, launch, the background driver and its one-command client, the secret mask, the site notes, the bot check
 agents/er-reader.md             the one helper, read-only, with its model and turn cap; sent as oneloop:er-reader
 hooks/hooks.json                the wiring: which script runs on which event
 hooks/                          the nine hook scripts, their shared helpers and their tests
