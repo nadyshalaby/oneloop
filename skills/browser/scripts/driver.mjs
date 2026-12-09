@@ -4,7 +4,7 @@
 // and runs the commands browse.mjs sends through an owner-only socket, one at a time.
 // Started by browse.mjs when no driver answers; it ends when Chrome closes.
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, chmodSync, existsSync, mkdirSync, statSync, truncateSync, unlinkSync } from 'node:fs';
+import { appendFileSync, chmodSync, closeSync, existsSync, mkdirSync, openSync, statSync, truncateSync, unlinkSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -55,13 +55,30 @@ async function closeOldPortChrome(chromium) {
   log(`closed the Chrome left on port ${OLD_PORT}; it reopens over the pipe with its session`);
 }
 
+// The first free name in ~/Downloads, claimed at once by creating it empty: a second download at the
+// same moment then takes the next name instead of saving over this one.
+function claimName(name) {
+  const stem = path.parse(name);
+  for (let n = 0; ; n += 1) {
+    const target = path.join(DOWNLOADS, n ? `${stem.name} (${n})${stem.ext}` : name);
+    try {
+      closeSync(openSync(target, 'wx'));
+      return target;
+    } catch (err) {
+      if (err.code !== 'EEXIST') throw err;
+    }
+  }
+}
+
 // A download lands in ~/Downloads under its own name, as Chrome alone would put it; resolves with its path.
 async function keepDownload(download) {
-  const name = path.basename(download.suggestedFilename()) || 'download'; // a name, never a path out of the folder
-  const stem = path.parse(name);
-  let target = path.join(DOWNLOADS, name);
-  for (let n = 1; existsSync(target); n += 1) target = path.join(DOWNLOADS, `${stem.name} (${n})${stem.ext}`);
-  await download.saveAs(target);
+  const target = claimName(path.basename(download.suggestedFilename()) || 'download'); // a name, never a path out of the folder
+  try {
+    await download.saveAs(target);
+  } catch (err) {
+    unlinkSync(target); // the empty claim of a save that failed
+    throw err;
+  }
   log(`downloaded ${target}`);
   return target;
 }

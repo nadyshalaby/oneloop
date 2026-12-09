@@ -259,6 +259,13 @@ Everything a command prints is read by the model and kept in the transcript, so:
   and `browse.mjs` starts it once more; the driver's log says so.
 - With no one listening, patchright closes a page's dialog at once and saves downloads to a temp
   folder deleted when Chrome closes: the driver listens for both, on every tab.
+- Two downloads with the same name at the same moment both took the same free name, and the
+  second saved over the first (2026-12-09): the driver now claims each name by creating the file
+  empty at once, so the second takes "name (1)"; until a save ends its file shows at 0 bytes, and
+  a save that fails removes it.
+- Output piped into a reader that stops early (`| head -1`) crashed the client with EPIPE and a
+  25-line trace (3 of 3 runs, 2026-12-09); it now stops quietly. The command still finishes in
+  the driver.
 - A Chrome a 17.2.0 `launch.sh` left on port 9334 (or `BROWSER_PORT`) with this profile is closed
   cleanly by the first driver and reopened over the pipe with its session.
 - `osascript -e 'tell application "Google Chrome" to activate'` focuses the user's everyday

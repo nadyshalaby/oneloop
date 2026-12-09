@@ -123,6 +123,13 @@ async function main(argv) {
   await relay(socket, paths.log);
 }
 
+// A reader that stopped early (| head) closes the pipe: stop quietly, as cat does, with the code so far.
+process.stdout.on('error', (err) => {
+  if (err.code === 'EPIPE') process.exit(process.exitCode ?? 0);
+  process.stderr.write(`error: ${err.message}\n`);
+  process.exit(1);
+});
+
 main(process.argv.slice(2)).catch((err) => {
   process.stderr.write(`error: ${err.message}\n`);
   process.exitCode = 1;

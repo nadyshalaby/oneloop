@@ -2,6 +2,18 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **17.6.1**: Two open items from the browser builds, at the user's ask ("work on open items").
+  Two downloads with the same name at the same moment both took the same free name in
+  `~/Downloads`, because the name was only checked until the save ended: the second saved over
+  the first and one file was lost (reproduced with two links clicked together). The driver now
+  claims the name at once by creating the file empty (`wx`), so the second lands as "name (1)"
+  (measured: both kept, each with its own content), and a save that fails removes its empty claim
+  (a download of a missing file: an error, no file left). Output piped into `head -1` crashed the
+  client with EPIPE and a 25-line trace (3 of 3 runs with output arriving after `head` left); it
+  now stops quietly (0 lines, 3 of 3). The driver was already safe from a client that leaves: one
+  killed in the middle of a command left the same Chrome running. Still open: a tab the mouse
+  touched keeps reading as focused after the driver moves on, which only a real tab switch, one
+  that takes the screen, was seen to clear.
 - **17.6.0**: The browser remembers what it learned about each site, the last of the user's
   picked builds ("Site memory"). `note <site> "<text>"` keeps one dated line of know-how in
   `<profile>.notes/<site>.md` (folder 700, files 600, the newest 60 per site), `notes [site]`
