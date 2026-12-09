@@ -258,10 +258,18 @@ run. The mouse travels a curved path, the page scrolls by wheel, keys have uneve
 every value it enters is read back before anything is submitted, so a number box that turns
 `3,000 - 3,500` into `30,003,500` is caught, not sent. `skills/browser/scripts/browse.mjs` is
 the one-command driver (`tabs`, `open`, `goto`, `close`, `text`, `fields`, `fill`, `click`,
-`press`, `scroll`, `wait`, `shot`, `eval`, `evalpage`), and `botcheck.mjs` proves the window clean on two public
-bot-check pages. Sign-ins, human checks and anything outward-facing stay yours. The runtime and
-the saved profile live outside the plugin, in `~/.local/share/oneloop-browser`, so an update
-keeps your logins.
+`press`, `scroll`, `wait`, `shot`, `eval`, `evalpage`, `secret`, `quit`), and `botcheck.mjs`
+proves the window clean on two public bot-check pages.
+
+Chrome restores its last session on every start, so every login (session-cookie ones too), all
+site data and the open tabs survive a quit or a restart. When a login runs out, Chrome fills the
+one it saved on the sign-in page and the skill submits it: a password is never typed from the
+chat, and `fill` refuses one. Everything the driver prints passes through
+`skills/browser/scripts/redact.mjs`, which hides keys, tokens, URL secrets and card numbers;
+secret-named fields read back as dots, cookies and site storage are never printed, and `secret`
+saves a value a page shows to an owner-only file. 2FA codes, passkeys, human checks and anything
+outward-facing stay yours. The runtime and the saved profile live outside the plugin, owner-only,
+in `~/.local/share/oneloop-browser`, so an update keeps your logins.
 
 ## Tests
 
@@ -292,7 +300,7 @@ law/engineering-law.md          the core law the session-start hook hands to eve
 law/engineering-code.md         the code rules the code-rules hook hands in with the first code file
 settings/loop.json              the loop's defaults: the four checks, the discovery budget, the two regexes
 skills/<command>/               one folder per command and per standalone skill; typed as /oneloop:<name>
-skills/browser/scripts/         the browser skill's scripts: setup, launch, the one-command driver, the bot check
+skills/browser/scripts/         the browser skill's scripts: setup, launch, the one-command driver, the secret mask, the bot check
 agents/er-reader.md             the one helper, read-only, with its model and turn cap; sent as oneloop:er-reader
 hooks/hooks.json                the wiring: which script runs on which event
 hooks/                          the nine hook scripts, their shared helpers and their tests

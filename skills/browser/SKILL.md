@@ -1,13 +1,15 @@
 ---
 name: browser
 description: >-
-  Drives a real Google Chrome that sites do not flag as automated (its own saved profile, no
-  automation flags, patchright on its latest release, curved mouse paths, wheel scrolling,
-  uneven typing), one command per action. Use it for every smoke test of a page, every
-  browser-based task (browsing, signing in, filling or submitting forms, clicking through a
-  site, a screenshot of a page) and any research that needs a real browser (pages behind a
-  login, a bot check or Cloudflare). In a oneloop session it is the only browser tool, in
-  place of Playwright or Chrome DevTools MCP servers and headless scripts.
+  Drives a real Google Chrome that sites do not flag as automated (its own saved profile that
+  keeps every login, cookie and tab between sessions and signs back in with Chrome's saved
+  logins, no automation flags, patchright on its latest release, curved mouse paths, wheel
+  scrolling, uneven typing, secrets masked in all it prints), one command per action. Use it
+  for every smoke test of a page, every browser-based task (browsing, signing in, filling or
+  submitting forms, clicking through a site, a screenshot of a page) and any research that
+  needs a real browser (pages behind a login, a bot check or Cloudflare). In a oneloop session
+  it is the only browser tool, in place of Playwright or Chrome DevTools MCP servers and
+  headless scripts.
 ---
 
 # The browser
@@ -22,8 +24,8 @@ check command a project's map configures still runs as written.
 | Piece | Why |
 |---|---|
 | The user's real `/Applications/Google Chrome.app` | Reads as a normal current Chrome. Chrome for Testing reports another brand, and its Google sign-in gets challenged. |
-| Started plainly, with only `--remote-debugging-port` | No `--enable-automation`, so `navigator.webdriver` stays false and the user can use the window by hand. |
-| Its own saved profile | Logins survive between sessions; the user's everyday Chrome profile is never touched. |
+| Started plainly, with only `--remote-debugging-port` and `--restore-last-session` | No `--enable-automation`, so `navigator.webdriver` stays false and the user can use the window by hand. |
+| Its own saved profile, its last session restored | Logins (session-cookie ones too), site data and open tabs survive every quit and restart, and a long-lived profile with real history reads as a regular user; the user's everyday Chrome profile is never touched. |
 | `patchright` over CDP, on its latest release | Playwright with the known giveaways patched out, the same version numbers as Playwright; `setup.sh` moves it to the newest one on every run. |
 | Human pacing (`human.mjs`) | Sites judge behaviour too: the mouse travels a curved path from where it last was, the page scrolls by wheel in uneven steps, keys have a hold time and uneven gaps, long text is pasted. |
 
@@ -36,24 +38,33 @@ bot.sannysoft.com) and ends with `CLEAN` or names what leaked.
   name. Shell state does not survive between commands, so start each one with
   `B="$(jq -r '.plugins["oneloop@oneloop"][0].installPath' ~/.claude/plugins/installed_plugins.json)/skills/browser/scripts"`.
 - **Runtime** (patchright): `~/.local/share/oneloop-browser`, or `BROWSER_RUNTIME`.
-- **Saved profile**: `~/.local/share/oneloop-browser/profile`, or `BROWSER_PROFILE`.
+- **Saved profile**: `~/.local/share/oneloop-browser/profile`, or `BROWSER_PROFILE`; owner-only
+  (700), and the one profile every job uses, from Claude Code and OpenCode alike.
 - **Control port**: 9334, or `BROWSER_PORT`. A second browser beside the first (a throwaway
-  one for a test that must not see the saved logins) is another port with another profile.
+  one for a test that must not see the saved logins) is another port with another profile;
+  never a job done for the user, whose logins live only in the saved profile.
 - macOS with Google Chrome installed, `node`, `jq` and `curl`.
 
 ## Start
 
 1. `bash "$B/setup.sh"` at the start of every browser job. It installs patchright or moves it
    to its latest release, and prints the version; offline, it keeps the installed one and says so.
-2. `bash "$B/launch.sh" 'https://example.com'` starts Chrome, or reuses the one already running
-   and opens the URL in it, and brings that window to the front (a second Chrome icon in the
-   Dock). Only this script takes the focus; the commands below never do.
+2. `bash "$B/launch.sh" 'https://example.com'` starts Chrome with its last session restored (every
+   tab and login from before), or reuses the one already running and opens the URL in it, and
+   brings that window to the front (a second Chrome icon in the Dock). Only this script takes
+   the focus; the commands below never do.
 3. `node "$B/botcheck.mjs"` before the first sign-in on a machine, and after Chrome or patchright
    changed version. It must end with `CLEAN`; anything else, stop and fix it first.
-4. **A login is the user's.** Ask them to sign in themselves in that window and to say when it
-   is done. Never ask for, store or type their password. A script that truly must type a secret
-   reads it from an environment variable at run time, `{"label":"Password","env":"SITE_PASSWORD"}`,
-   and every read-back shows a password as dots.
+4. **Signing in.** The profile stays signed in between sessions: open the page and check with
+   `text` or `fields` before signing in at all. When a login has run out, open the site's
+   sign-in page: Chrome fills the login it saved (`fields` shows the user name, and the password
+   as dots), and a `click` on the sign-in button submits it. Never ask for, type, store or print
+   a password; `fill` refuses one typed from the command line. Hand the window to the user (leave
+   the tab open, say what is needed, wait for their word) when the site has no saved login and
+   the fields stay empty, when the wrong one of several saved accounts is filled, and for a 2FA
+   code, a passkey, a security key or a human check; the profile keeps whatever they finish. A
+   script that truly must type a secret reads it from an environment variable at run time,
+   `{"label":"Password","env":"SITE_PASSWORD"}`, and its read-back shows dots.
 
 ## Drive it: one command per action
 
@@ -75,6 +86,8 @@ bot.sannysoft.com) and ends with `CLEAN` or names what leaked.
 | `shot <tab> <path of the PNG>` | the page only, never the screen; then Read the image |
 | `eval <tab> '<js>'` | reads the DOM from a hidden world and prints the JSON |
 | `evalpage <tab> '<js>'` | the same in the page's own world: it sees the page's variables, and a bot check can see it, so keep it for pages you trust |
+| `secret <tab> '<json field>' <file>` | writes the field's value to a new owner-only file and prints only its length; never overwrites |
+| `quit` | closes Chrome cleanly, saving every login, cookie and tab; the next `launch.sh` restores them |
 
 `<tab>` is its number from `tabs`, or any part of its URL or title; the newest match wins.
 
@@ -150,6 +163,25 @@ await humanClick(page, page.getByRole('button', { name: 'Next' }));
 await browser.close();                                 // over CDP this only disconnects
 ```
 
+## Secrets stay out of the chat
+
+Everything a command prints is read by the model and kept in the transcript, so:
+
+- Every line passes through `redact.mjs` first: API keys and tokens (the law scout's shapes,
+  9.5), JWTs, private keys, a password or a `token`, `code`, `key` or `sig` parameter in a URL,
+  card numbers, and any long random-looking string come back as `[hidden secret, N chars]`. A
+  full commit hash or a document ID in a URL is hidden too: point at such a tab by its number.
+- `fields` and every `fill` read-back show as dots a password, a value from `env`, and any field
+  whose name or label says password, token, key, secret, code, card, CVV or PIN.
+- `eval` and `evalpage` refuse to read cookies, localStorage, sessionStorage or IndexedDB: the
+  profile keeps them, nothing needs to print them.
+- A secret a page shows that the user wants kept (a new API key, a webhook URL) goes to a file
+  with `secret`, never through `text`, `fields` or `shot`.
+- A screenshot is an image the model reads: never `shot` a page that shows a key, a saved
+  password or a payment card.
+- The profile folder is owner-only. While Chrome runs, any program on this Mac can read its
+  sessions through the control port on 127.0.0.1; `quit` closes it when the user wants it closed.
+
 ## Rules
 
 - One action at a time, at a person's pace, and low volume: a few submissions an hour on any
@@ -159,14 +191,18 @@ await browser.close();                                 // over CDP this only dis
 - A human check (press and hold, a puzzle, a visible captcha) and a required voice or video
   recording belong to the user: fill everything else, leave the tab open and tell them.
 - Screenshots are of the page only (`shot`), never the screen.
-- Close only the tabs you opened, never the last one, and leave the window open at the end
-  unless the user asks to close it.
+- Close the tabs you opened once the job is done, since the restored session reopens every tab
+  left open; never the user's tabs or the last one. Leave the window open at the end, and `quit`
+  only when the user asks.
 - No other browser tool in a oneloop session: no Playwright or Chrome DevTools MCP server, no
   headless script. Those windows are shared with other sessions and with the user, and sites
   flag them.
 
 ## Traps already hit
 
+- Chrome started without `--restore-last-session` drops every login kept in a session cookie when
+  it quits (seen 2026-12-09); `launch.sh` passes it, and a Chrome still running from an older
+  `launch.sh` takes it at its next start.
 - `osascript -e 'tell application "Google Chrome" to activate'` focuses the user's everyday
   Chrome. `launch.sh` focuses by the process that listens on the port.
 - `pgrep -f pattern` and `pkill -f pattern` also match the shell running them: write the
@@ -196,8 +232,10 @@ await browser.close();                                 // over CDP this only dis
 ## Files
 
 - `scripts/setup.sh`: installs patchright into the runtime folder, or updates it to the latest.
-- `scripts/launch.sh`: starts or reuses the real Chrome, opens a URL, brings it to the front.
+- `scripts/launch.sh`: starts the real Chrome with its last session restored, or reuses it,
+  opens a URL, brings it to the front.
 - `scripts/browse.mjs`: the commands above.
+- `scripts/redact.mjs`: `redact`, the mask every printed line passes through.
 - `scripts/human.mjs`: `connect`, `pause`, `moveMouse`, `scrollIntoView`, `humanScroll`,
   `humanClick`, `humanType`, `replaceText`.
 - `scripts/forms.mjs`: `findField`, `findClickable`, `fillField`, `readBack`, `compareShown`,

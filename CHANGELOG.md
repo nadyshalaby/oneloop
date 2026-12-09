@@ -2,6 +2,33 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **17.2.0**: The browser skill keeps everything between sessions and signs back in by itself,
+  and its output keeps secrets out of the chat, at the user's words ("make the browser skill to
+  be more presistent and save all browser sessions so when i asked it to automate something for
+  me it remembers the logins and all browser data", "without being caught that there is a bot
+  acts as me", "care about security or leaking any of my sensitive credentials by mistake"; "i
+  want to depend on the current skill browser"). `launch.sh` starts Chrome with
+  `--restore-last-session`: on a throwaway profile a session cookie was gone after a clean quit
+  and relaunch without it and was there with it, open tabs included; a launch with no URL no
+  longer adds a blank tab, and the runtime and profile folders are owner-only. `browse.mjs quit`
+  closes Chrome cleanly (CDP `Browser.close`, exit recorded as Normal). Signing in, at the user's
+  pick ("Chrome fills it"): on a throwaway profile Chrome filled a saved login on page load, the
+  page received the 15-character password and the skill saw only dots, so the skill's rule moves
+  from "the user signs in" to "open the sign-in page, Chrome fills its saved login, click to
+  submit"; a site without one, a 2FA code, a passkey or a human check is still the user's, and
+  `fill` refuses a password typed from the command line. Everything `browse.mjs` prints passes
+  through the new `redact.mjs` (the law scout's token shapes from 9.5, URL passwords and secret
+  parameters, Luhn-checked card numbers, long random strings); a password, a value from `env`
+  (read back in clear before) and any field named or labelled like a secret read back as dots,
+  closing the `fields` leak of a Slack verification token seen 2026-12-01; `eval` and `evalpage`
+  refuse cookies and site storage; `secret` saves a field's value to a new owner-only file.
+  Checked live: the masker on a page of fixture secrets (keys, JWT, URL secrets and the card
+  hidden; an order number, a phone number, a UUID and a slug URL left alone; a full commit hash
+  hidden, the cost named in the skill), `botcheck.mjs` CLEAN on the new launch, and the page
+  reporting visible and focused with the window in front, behind another app and hidden.
+  Outside the plugin, at the user's pick: the Playwright and Chrome DevTools plugins are off in
+  their Claude Code settings, after 4 sessions had browsed with Playwright, logins included.
+
 - **17.1.0**: OpenCode gets everything the plugin carries that its API allows, at the user's
   words ("make the plugin more opencode compatible and support everything we have made for claude
   as well. so both harness are making use of the plugin as much as possible"; "don't forget to

@@ -5,6 +5,7 @@
 set -u
 RUNTIME="${BROWSER_RUNTIME:-$HOME/.local/share/oneloop-browser}"
 mkdir -p "$RUNTIME"
+chmod 700 "$RUNTIME" # it holds the saved profile, every login: owner only
 cd "$RUNTIME" || exit 1
 [ -f package.json ] || npm init -y > /dev/null
 

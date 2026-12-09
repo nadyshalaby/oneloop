@@ -21,6 +21,9 @@ import { humanClick, moveMouse, replaceText } from './human.mjs';
 const OPTION_WAIT_MS = 6000;
 const TOGGLE_CLICK_MS = 4000;
 const HUMAN_CHECK_FRAME = /hcaptcha|recaptcha|turnstile|challenges\.cloudflare|arkoselabs|funcaptcha/i;
+// A field whose name, id, autocomplete or label says it holds a secret is read back as dots, like a password.
+const SECRET_FIELD = /password|passcode|passphrase|secret|token|api[\s_-]?key|private[\s_-]?key|access[\s_-]?key|signing|otp|one[\s_-]?time|verification[\s_-]?code|cvv|cvc|csc|card[\s_-]?number|cc-number|\bpin\b|ssn|credential/i;
+const MASKED = /^•+$/;
 
 export const Verdict = Object.freeze({ SAME: 'same', REFORMATTED: 'reformatted', DIFFERS: 'differs', UNCHECKED: 'unchecked' });
 
@@ -144,22 +147,24 @@ const FILLERS = Object.freeze({
   file: (page, locator, spec) => locator.setInputFiles(spec.value),
 });
 
-// What the page now shows for the field, the only proof a fill worked. A password comes back as dots.
+// What the page now shows for the field, the only proof a fill worked. A password or a
+// secret-named field comes back as dots.
 export async function readBack(locator) {
-  return locator.evaluate((el) => {
+  return locator.evaluate((el, secretSource) => {
     if (el.tagName === 'SELECT') return el.selectedOptions[0]?.text.trim() ?? '';
-    if (el.type === 'password') return '•'.repeat(el.value.length);
     if (el.type === 'checkbox' || el.type === 'radio') return String(el.checked);
     if (el.type === 'file') return [...el.files].map((f) => f.name).join(', ');
     if (el.hasAttribute('aria-checked')) return el.getAttribute('aria-checked');
     if (el.getAttribute('role') === 'combobox' && !el.value) return (el.closest('[class*="container"], [class*="select"]') || el.parentElement).innerText.replace(/\s+/g, ' ').trim();
-    return 'value' in el ? el.value : el.innerText.trim();
-  });
+    const text = 'value' in el ? el.value : el.innerText.trim();
+    const names = `${el.name ?? ''} ${el.id} ${el.autocomplete ?? ''} ${el.getAttribute('aria-label') ?? ''} ${[...(el.labels ?? [])].map((l) => l.innerText).join(' ')}`;
+    return el.type === 'password' || new RegExp(secretSource, 'i').test(names) ? '•'.repeat(text.length) : text;
+  }, SECRET_FIELD.source);
 }
 
 // A typed value the page reshaped: grouping or a mask is fine, anything else changed its meaning.
 export function compareShown(spec, kind, shown) {
-  if (!['text', 'date'].includes(kind) || spec.env || spec.value === undefined) return Verdict.UNCHECKED;
+  if (!['text', 'date'].includes(kind) || spec.env || spec.value === undefined || MASKED.test(shown)) return Verdict.UNCHECKED;
   const wanted = String(spec.value);
   if (shown === wanted) return Verdict.SAME;
   const withoutMask = shown.replace(/[^\p{L}\p{N}]/gu, '');
@@ -167,18 +172,27 @@ export function compareShown(spec, kind, shown) {
   return withoutMask === withoutSpacing ? Verdict.REFORMATTED : Verdict.DIFFERS;
 }
 
+// A password typed from a command line sits in the chat for good: it comes from Chrome's saved login or "env".
+async function refusePasswordValue(locator, spec) {
+  if (spec.env !== undefined || !(await locator.evaluate((el) => el.type === 'password'))) return;
+  throw new Error('a password is never typed from the chat: let Chrome fill its saved login on the sign-in page, or pass it through "env"');
+}
+
 export async function fillField(page, spec) {
   const locator = await findField(page, spec);
+  await refusePasswordValue(locator, spec);
   const kind = spec.kind ?? (await kindOf(locator));
   const fill = FILLERS[kind];
   if (!fill) throw new Error(`unknown kind "${kind}": use ${Object.keys(FILLERS).join(', ')}`);
   await fill(page, locator, spec);
-  const shown = await readBack(locator);
+  const read = await readBack(locator);
+  const shown = spec.env ? '•'.repeat(read.length) : read; // a value from "env" is a secret wherever it lands
   return { kind, shown, verdict: compareShown(spec, kind, shown) };
 }
 
 // Every visible field, button and error message of one frame, as printable lines. Runs inside the page.
-function describeFrame() {
+function describeFrame(secretSource) {
+  const secretName = new RegExp(secretSource, 'i');
   const isShown = (e) => { const r = e.getBoundingClientRect(); return (r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden') || e.type === 'file'; };
   const labelOf = (el) => {
     const byFor = el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.innerText;
@@ -189,9 +203,11 @@ function describeFrame() {
     return text.replace(/\s+/g, ' ').trim().slice(0, 120);
   };
   const shownValueOf = (el) => {
-    if (el.type === 'password') return '•'.repeat(el.value.length);
     if (el.type === 'checkbox' || el.type === 'radio') return String(el.checked);
-    return el.getAttribute('aria-checked') ?? (el.value ?? el.innerText ?? '').slice(0, 60);
+    if (el.hasAttribute('aria-checked')) return el.getAttribute('aria-checked');
+    const text = el.value ?? el.innerText ?? '';
+    const isSecret = el.type === 'password' || secretName.test(`${el.name ?? ''} ${el.id} ${el.autocomplete ?? ''} ${labelOf(el)}`);
+    return isSecret ? '•'.repeat(text.length) : text.slice(0, 60);
   };
   const widgets = 'input:not([type=hidden]), select, textarea, [role=radio], [role=checkbox], [role=switch], [role=combobox]:not(input), [contenteditable=true]';
   const lines = [...document.querySelectorAll(widgets)].filter(isShown).map((el) => {
@@ -209,7 +225,7 @@ function describeFrame() {
 
 async function describeOneFrame(frame) {
   try {
-    return await frame.evaluate(describeFrame);
+    return await frame.evaluate(describeFrame, SECRET_FIELD.source);
   } catch (err) {
     return [`unreadable: ${err.message.split('\n')[0]}`];
   }

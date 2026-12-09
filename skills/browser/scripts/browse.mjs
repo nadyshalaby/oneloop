@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // One command per browser action on the skill's Chrome, each at human pace. No arguments prints the list.
-import { readFile } from 'node:fs/promises';
+// Everything it prints passes through redact first, so a secret on a page never reaches the chat.
+import { readFile, writeFile } from 'node:fs/promises';
 import { connect, humanClick, humanScroll, pause } from './human.mjs';
 import { describeFields, fillField, findClickable, findField, Verdict } from './forms.mjs';
+import { redact } from './redact.mjs';
 
 const USAGE = `usage: node browse.mjs <command> [tab] [arguments]
   tabs                               every open tab, numbered
@@ -19,13 +21,18 @@ const USAGE = `usage: node browse.mjs <command> [tab] [arguments]
   shot <tab> <png path>              the page only, never the screen
   eval <tab> '<js expression>'       reads the DOM from a hidden world, prints the JSON it returns
   evalpage <tab> '<js expression>'   the same in the page's own world: sees its variables, and a bot check can see it
+  secret <tab> '<json field>' <file> saves the field's value to a new owner-only file and prints only its length
+  quit                               closes Chrome cleanly; the next launch.sh restores every tab and login
 <tab> is its number from "tabs", or any part of its URL or title; the newest match wins.
-fill kinds: text, select, check, pick (a click-to-open dropdown), combo (type, then choose), date, file.`;
+fill kinds: text, select, check, pick (a click-to-open dropdown), combo (type, then choose), date, file.
+Secret-looking text in anything printed comes back as [hidden secret, N chars].`;
 
-const NEEDED_ARGUMENTS = Object.freeze({ open: 1, goto: 2, close: 1, text: 1, fields: 1, fill: 2, click: 2, press: 2, scroll: 2, wait: 2, shot: 2, eval: 2, evalpage: 2 });
+const NEEDED_ARGUMENTS = Object.freeze({ open: 1, goto: 2, close: 1, text: 1, fields: 1, fill: 2, click: 2, press: 2, scroll: 2, wait: 2, shot: 2, eval: 2, evalpage: 2, secret: 3, quit: 0 });
 const WAIT_MS = 15000;
+const STORAGE_READ = /document\s*\.\s*cookie|localStorage|sessionStorage|indexedDB|cookieStore/;
+const OWNER_ONLY = 0o600;
 
-const print = (line) => process.stdout.write(`${line}\n`);
+const print = (line) => process.stdout.write(`${redact(line)}\n`);
 const firstLine = (err) => err.message.split('\n')[0];
 
 async function listTabs(context) {
@@ -125,6 +132,27 @@ async function clickTarget(page, [target], context) {
   for (const tab of opened) print(`a new tab opened: ${tab.url()}`);
 }
 
+// The saved profile already keeps every cookie and stored value; printing them would put live
+// sessions into the chat.
+function refuseStorageRead(expression) {
+  if (STORAGE_READ.test(expression)) throw new Error('reading cookies or site storage would print live sessions into the chat; the saved profile keeps them, and "secret" saves one field to a file');
+}
+
+// A field's value straight into a new owner-only file, never onto the screen.
+async function saveSecret(page, [field, file]) {
+  const locator = await findField(page, JSON.parse(field));
+  const value = await locator.evaluate((el) => ('value' in el ? el.value : el.innerText.trim()));
+  if (!value) throw new Error('the field is empty: nothing saved');
+  await writeFile(file, value, { mode: OWNER_ONLY, flag: 'wx' });
+  print(`saved ${value.length} characters to ${file}, readable by you only; the value is not shown`);
+}
+
+async function quitChrome(browser) {
+  const cdp = await browser.newBrowserCDPSession();
+  await cdp.send('Browser.close');
+  print('Chrome closed cleanly: every login, cookie and tab is saved, and the next launch.sh restores them');
+}
+
 const TAB_COMMANDS = Object.freeze({
   goto: (page, [url]) => visit(page, url),
   close: async (page, _unused, context) => {
@@ -153,14 +181,20 @@ const TAB_COMMANDS = Object.freeze({
     await page.screenshot({ path: file });
     print(`${file} | ${page.url()}`);
   },
-  eval: async (page, [expression]) => print(JSON.stringify(await page.evaluate(expression), null, 1)),
+  eval: async (page, [expression]) => {
+    refuseStorageRead(expression);
+    print(JSON.stringify(await page.evaluate(expression), null, 1));
+  },
   evalpage: async (page, [expression]) => {
+    refuseStorageRead(expression);
     const isIsolated = false; // patchright's 4th argument: the page's own variables live outside its default isolated world
     print(JSON.stringify(await page.evaluate(expression, undefined, undefined, isIsolated), null, 1));
   },
+  secret: saveSecret,
 });
 
-async function runCommand(context, [command, ...rest]) {
+async function runCommand({ browser, context }, [command, ...rest]) {
+  if (command === 'quit') return quitChrome(browser);
   if (command === 'tabs') return print(formatTabs(await listTabs(context)));
   if (command === 'open') {
     return visit(await context.newPage(), rest[0]);
@@ -177,15 +211,15 @@ async function main(argv) {
     process.exitCode = command ? 2 : 0;
     return;
   }
-  const { browser, context } = await connect();
+  const session = await connect();
   try {
-    await runCommand(context, argv);
+    await runCommand(session, argv);
   } finally {
-    await browser.close(); // over CDP this only disconnects: the Chrome window stays open
+    await session.browser.close(); // over CDP this only disconnects: the Chrome window stays open
   }
 }
 
 main(process.argv.slice(2)).catch((err) => {
-  process.stderr.write(`error: ${err.message}\n`);
+  process.stderr.write(`error: ${redact(err.message)}\n`);
   process.exitCode = 1;
 });
