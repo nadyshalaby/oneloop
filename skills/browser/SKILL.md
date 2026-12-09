@@ -28,7 +28,7 @@ check command a project's map configures still runs as written.
 | Its own saved profile, its last session restored | Logins (session-cookie ones too), site data and open tabs survive every quit and restart, and a long-lived profile with real history reads as a regular user; the user's everyday Chrome profile is never touched. |
 | `patchright` over a private pipe, on its latest release | Playwright with the known giveaways patched out, the same version numbers as Playwright; `setup.sh` moves it to the newest one on every run. No port is open, so no other program can drive the window. |
 | Human pacing (`human.mjs`) | Sites judge behaviour too: the mouse travels a curved path from where it last was (the driver keeps it between commands), the page scrolls by wheel in uneven steps, keys have a hold time and uneven gaps, long text is pasted. |
-| One person at one tab (`pacing.mjs`) | The tab being worked on reads as visible and focused; the others read hidden, apart from the one the window really shows, which reads visible and not focused, as in any Chrome in the background (patchright's own focus emulation made every tab visible and focused at once). A tab the driver sent mouse input to keeps reading as focused after it moves on (traps). After a page loads, the next action on it waits the time a person takes to look it over: 1.5 s plus 6 ms a word, at most 1500 words, give or take a quarter. Page loads on one site are 2.2 to 3.7 s apart. |
+| One person at one tab (`pacing.mjs`) | Only the tab being worked on reads as focused; the driver turns focus off on every other tab, when Chrome starts and each time one of them loads a page (patchright's own focus emulation made every tab focused at once). Every tab still reads as visible, which a person's Chrome shows only for the tab a window shows (traps). A tab the driver sent mouse input to keeps reading as focused after it moves on (traps). After a page loads, the next action on it waits the time a person takes to look it over: 1.5 s plus 6 ms a word, at most 1500 words, give or take a quarter. Page loads on one site are 2.2 to 3.7 s apart. |
 
 `botcheck.mjs` proves it on two public bot-check pages (bot-detector.rebrowser.net and
 bot.sannysoft.com) and ends with `CLEAN` or names what leaked.
@@ -251,21 +251,25 @@ Everything a command prints is read by the model and kept in the transcript, so:
 - patchright's `page.bringToFront()` and `context.newPage()` bring Chrome in front of the app the
   user is in (Finder went behind it in the test): the driver switches tabs for real only when its
   Chrome is already in front, and opens tabs with `Target.createTarget` `background: true`.
-- With patchright's focus emulation, which it turns on for every tab, every tab read as visible
-  and focused at the same moment; the driver starts Chrome with `focusControl: true` and turns
-  that emulation on for the one tab it works on.
+- patchright turns its focus emulation on for every tab, so every tab reads as visible and
+  focused. Its `focusControl: true` turns that off, but then patchright never lists the tabs
+  Chrome restores behind the front one (2 of 20 listed on a throwaway profile; 17.4.0 shipped it
+  and the real profile's driver saw 1 tab of 3, 2026-12-09; what patchright waits on there is not
+  found: making such a tab visible from another session, or reloading it, did not release it). So
+  the driver keeps patchright's emulation and turns focus off through its own session on every tab
+  but the worked one; no other session can turn the visible part off (tried: focus went off, the
+  tab stayed visible). A page loading in a tab behind starts with patchright's focus back on: the
+  driver turns it off again as the navigation commits, so only the page's first scripts, a few
+  milliseconds in, read it as focused (measured 2026-12-09).
 - An alert opened in a tab that is not the window's selected tab freezes that page until it is
   answered, and the click that opened it waited out patchright's 30 s; the next command then hung
   on the frozen page and stopped the queue (2026-12-09). `click` now reports the dialog the
   moment it opens, and the driver never waits on a tab with a dialog open (2 s at most on any tab).
-- One mouse move sent to a tab makes Chrome read it as focused from then on, hidden or not
-  (seen on a fresh hidden tab, 2026-12-09; patchright's mouse code sends no focus call, and
-  turning focus emulation on and off again did not clear it): a tab the driver moved, clicked or
-  scrolled in reads `hidden`, `hasFocus() true` after it moves on, which no person's Chrome shows.
-  Nothing found clears it short of a real tab switch, which would take the screen; close the
-  tabs you opened when the job is done.
-- A mouse wheel on a tab that is not the front one never returned (200 s, 2026-12-09), since a
-  hidden page does not draw: a `run` script works on the tab the last command used.
+- One mouse move sent to a tab makes Chrome read it as focused from then on (seen on a fresh
+  tab, 2026-12-09; patchright's mouse code sends no focus call, and the driver's focus emulation
+  turned off does not clear it): a tab the driver moved, clicked or scrolled in still reads as
+  focused after it moves on, beside the one being worked on. Nothing found clears it short of a
+  real tab switch, which would take the screen; close the tabs you opened when the job is done.
 - `pgrep -f pattern` and `pkill -f pattern` also match the shell running them: write the
   pattern with one bracketed letter, `oneloop-browser/[p]rofile`.
 - A Cloudflare "Just a moment" page clears in about 15 seconds on its own: stay on it, never
@@ -304,8 +308,9 @@ Everything a command prints is read by the model and kept in the transcript, so:
   reaching the socket, the exit code the driver and client share, and where the runtime, profile,
   socket and log are.
 - `scripts/redact.mjs`: `redact`, the mask every printed line passes through.
-- `scripts/pacing.mjs`: `bringForward` (the front tab), `noteLoaded`, `waitToRead` and
-  `waitForSite` (the reading time and the site spacing), `newTabBehind`.
+- `scripts/pacing.mjs`: `bringForward` (the front tab), `settleFocus` (a tab's focus after a
+  load), `noteLoaded`, `waitToRead` and `waitForSite` (the reading time and the site spacing),
+  `newTabBehind`.
 - `scripts/human.mjs`: `pause`, `moveMouse`, `scrollIntoView`, `humanScroll`, `humanClick`,
   `humanType`, `replaceText`.
 - `scripts/forms.mjs`: `findField`, `findClickable`, `fillField`, `readBack`, `compareShown`,

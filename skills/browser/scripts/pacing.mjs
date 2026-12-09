@@ -58,18 +58,21 @@ function withinTime(promise) {
   return Promise.race([promise.catch((err) => err), late]);
 }
 
-// The driver's own focus emulation on one tab: it reads as visible and focused while it is worked on.
-// A tab with a dialog open is left alone: its page is frozen until the dialog is answered.
+// The driver's own focus emulation on one tab: on, it reads as focused while it is worked on; off, as
+// not focused. patchright's own emulation keeps every tab reading as visible. A tab with a dialog
+// open is left alone: its page is frozen until the dialog is answered.
 async function emulateFocus(session, page, enabled) {
   if (page.isClosed() || session.dialogs.has(page)) return;
   const sessions = session.pacing.focusSessions;
-  if (!sessions.has(page)) {
-    const made = await withinTime(session.context.newCDPSession(page));
-    if (typeof made?.send !== 'function') return; // no session in time: no emulation this once, tried again next time
-    sessions.set(page, made);
-  }
-  await withinTime(sessions.get(page).send('Emulation.setFocusEmulationEnabled', { enabled }));
+  if (!sessions.has(page)) sessions.set(page, session.context.newCDPSession(page)); // one session per tab, shared by calls that overlap
+  const cdp = await withinTime(sessions.get(page));
+  if (cdp instanceof Error) sessions.delete(page); // tried again next time
+  if (typeof cdp?.send !== 'function') return;
+  await withinTime(cdp.send('Emulation.setFocusEmulationEnabled', { enabled }));
 }
+
+// A tab's focus as it should read now: focused only when it is the one being worked on.
+export const settleFocus = (session, page) => emulateFocus(session, page, session.pacing.front === page);
 
 // The tab about to be worked on comes to the front: a real tab switch when the driver's Chrome is the
 // app in front (it takes the screen from nobody), and the focus moves to it from the last one.

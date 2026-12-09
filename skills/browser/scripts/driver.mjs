@@ -12,7 +12,7 @@ import { createInterface } from 'node:readline';
 import { browserPaths } from './browser-paths.mjs';
 import { runRequest } from './commands.mjs';
 import { LAUNCH_TIMED_OUT } from './driver.constants.mjs';
-import { createPacing, noteLoaded } from './pacing.mjs';
+import { createPacing, noteLoaded, settleFocus } from './pacing.mjs';
 import { tryConnect } from './driver-socket.mjs';
 import { redact } from './redact.mjs';
 
@@ -66,9 +66,13 @@ async function keepDownload(download) {
 }
 
 // Dialogs stay open for the user (a command on that tab says so); downloads are kept; every load
-// starts the reading time and the site's spacing.
-function watchPage(page, dialogs, pacing) {
-  page.on('load', () => noteLoaded(pacing, page).catch((err) => log(`a page load was not timed: ${err.message}`)));
+// starts the reading time and the site's spacing, and sets the tab's focus again.
+function watchPage(page, session) {
+  const { dialogs, pacing } = session;
+  page.on('load', () => {
+    noteLoaded(pacing, page).catch((err) => log(`a page load was not timed: ${err.message}`));
+    settleFocus(session, page).catch((err) => log(`a tab's focus was not set: ${err.message}`));
+  });
   page.on('dialog', (dialog) => {
     dialogs.set(page, dialog);
     log(`a dialog (${dialog.type()}) opened on ${page.url()}`);
@@ -76,7 +80,10 @@ function watchPage(page, dialogs, pacing) {
   page.on('close', () => dialogs.delete(page));
   page.on('download', (download) => keepDownload(download).catch((err) => log(`a download failed: ${err.message}`)));
   page.on('framenavigated', (frame) => {
-    if (frame === page.mainFrame()) dialogs.delete(page);
+    if (frame !== page.mainFrame()) return;
+    dialogs.delete(page);
+    // A new page starts with patchright's focus emulation on: set the tab's own again at once.
+    settleFocus(session, page).catch((err) => log(`a tab's focus was not set: ${err.message}`));
   });
 }
 
@@ -97,7 +104,7 @@ async function launchChrome() {
     ignoreDefaultArgs: true,
     args: [`--user-data-dir=${paths.profile}`, ...CHROME_FLAGS],
     timeout: LAUNCH_TIMEOUT_MS,
-    focusControl: true, // no focus emulation on every tab, which made all of them read as visible and focused at once
+    // Not focusControl: with it, patchright never lists the tabs Chrome restores behind the front one.
   });
 }
 
@@ -152,10 +159,19 @@ async function main() {
   if (existsSync(paths.socket)) unlinkSync(paths.socket); // left by a driver that died
   const context = await launchChrome();
   const chromePid = chromePidsOnProfile()[0];
-  const dialogs = new Map();
-  const pacing = createPacing();
-  context.pages().forEach((page) => watchPage(page, dialogs, pacing));
-  context.on('page', (page) => watchPage(page, dialogs, pacing));
+  const session = {
+    context,
+    dialogs: new Map(),
+    pacing: createPacing(),
+    profile: paths.profile,
+    chromePid: () => chromePid,
+    quit: () => context.close(),
+  };
+  for (const page of context.pages()) {
+    watchPage(page, session);
+    settleFocus(session, page).catch((err) => log(`a tab's focus was not set: ${err.message}`));
+  }
+  context.on('page', (page) => watchPage(page, session));
   const server = net.createServer();
   const queue = createQueue();
   // Chrome closed (quit, or Cmd-Q by hand): no new clients, and the request in flight still gets its answer.
@@ -166,14 +182,6 @@ async function main() {
     queue.run(() => process.exit(0));
   };
   context.on('close', finish);
-  const session = {
-    context,
-    dialogs,
-    pacing,
-    profile: paths.profile,
-    chromePid: () => chromePid,
-    quit: () => context.close(),
-  };
   server.on('connection', (socket) => serveClient(socket, session, queue));
   server.listen(paths.socket, () => log(`driver ${process.pid} up, Chrome pid ${session.chromePid()}, profile ${paths.profile}`));
   process.on('SIGTERM', () => session.quit());

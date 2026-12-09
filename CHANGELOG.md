@@ -2,6 +2,19 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **17.4.1**: The driver sees every tab again, at the user's pick "Hotfix now, then dig
+  (Recommended)". 17.4.0 started Chrome with patchright's `focusControl: true`, and with it
+  patchright never lists the tabs Chrome restores behind the front one: the real profile's driver
+  saw 1 tab of 3 after its restart on 17.4.0, and a throwaway profile 2 of 20, while Chrome still
+  held them all (none was lost; Chrome reported 20 page targets, all attached). What patchright
+  waits on there is not found: making such a tab visible from another session, or reloading it,
+  did not release it. The driver now keeps patchright's focus emulation, so every tab reads as
+  visible again, as before 17.4.0, and turns focus off through its own session on every tab but
+  the worked one, at start and at each navigation commit and load (measured: 20 tabs listed, the
+  worked one `visible focus=true`, the rest `visible focus=false`; a page loading in a tab behind
+  read focused for its first 4 to 10 ms only). No other session can turn the visible part off
+  (tried: focus went off, the tab stayed visible). The rest of 17.4.0 stands: tabs open behind,
+  Finder stayed in front through open, click, dialog, scroll and botcheck; botcheck: CLEAN.
 - **17.4.0**: The browser acts like one person at one tab ("Human feel" among the next browser
   builds). patchright turned its focus emulation on for every tab, so every tab, the ones behind
   included, read as visible and focused at the same moment (measured on a throwaway profile, four
