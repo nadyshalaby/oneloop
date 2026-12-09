@@ -6,9 +6,11 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { humanClick, humanScroll, pause } from './human.mjs';
 import { describeFields, fillField, findClickable, findField, Verdict } from './forms.mjs';
+import { bringForward, newTabBehind, waitForSite, waitToRead } from './pacing.mjs';
 import { redact } from './redact.mjs';
 
 const WAIT_MS = 15000;
+const READS_FIRST = new Set(['goto', 'click', 'fill', 'press', 'scroll']); // a person takes the page in before acting on it
 const STORAGE_READ = /document\s*\.\s*cookie|localStorage|sessionStorage|indexedDB|cookieStore/;
 const OWNER_ONLY = 0o600;
 
@@ -58,6 +60,7 @@ async function answerDialog(session, [ref, answer, promptText]) {
   const page = await findTab(session.context, ref);
   const dialog = session.dialogs.get(page);
   if (!dialog) throw new Error('no dialog is open on this tab');
+  await bringForward(session, page);
   await pause(700, 1800);
   await (answer === 'accept' ? dialog.accept(promptText) : dialog.dismiss());
   session.dialogs.delete(page);
@@ -139,10 +142,30 @@ async function fillAll(page, [source], { secrets }) {
   print(`${wrong} field(s) need a look before anything is submitted`);
 }
 
+// Resolves with the dialog the page opens, until stop() is called.
+function untilDialog(page) {
+  let stop;
+  const opened = new Promise((resolve) => {
+    page.once('dialog', resolve);
+    stop = () => page.off('dialog', resolve);
+  });
+  return { opened, stop };
+}
+
 async function clickTarget(page, [target], { session }) {
   const locator = target.trim().startsWith('{') ? await findField(page, JSON.parse(target)) : await findClickable(page, target);
   const tabsBefore = session.context.pages().length;
-  await humanClick(page, locator);
+  await waitForSite(session.pacing, page.url()); // the click may load the site's next page
+  // A click that opens an alert, confirm or prompt does not finish until it is answered: say so at once.
+  const dialog = untilDialog(page);
+  const click = humanClick(page, locator);
+  const openedDialog = await Promise.race([click.then(() => null), dialog.opened]);
+  dialog.stop();
+  if (openedDialog) {
+    click.catch((err) => err); // it ends when the dialog is answered, or times out
+    print(`clicked; ${describeDialog(openedDialog)} opened: read it, then "dialog <tab> accept|dismiss", or leave it to the user`);
+    return;
+  }
   await announce(page);
   const opened = session.context.pages().slice(tabsBefore);
   for (const tab of opened) print(`a new tab opened: ${tab.url()}`);
@@ -164,7 +187,10 @@ async function saveSecret(page, [field, file]) {
 }
 
 const TAB_COMMANDS = Object.freeze({
-  goto: (page, [url]) => visit(page, url),
+  goto: async (page, [url], { session }) => {
+    await waitForSite(session.pacing, url);
+    await visit(page, url);
+  },
   close: async (page, _unused, { session }) => {
     if (session.context.pages().length === 1) throw new Error('this is the last tab: closing it would close the window');
     await page.close();
@@ -214,7 +240,12 @@ async function runScript(session, file) {
 const SESSION_COMMANDS = Object.freeze({
   start: (session) => print(`Chrome pid ${session.chromePid() ?? 'unknown'} | profile ${session.profile} | ${session.context.pages().length} tab(s)`),
   tabs: async (session) => print(formatTabs(await listTabs(session.context))),
-  open: async (session, [url]) => visit(await session.context.newPage(), url),
+  open: async (session, [url]) => {
+    await waitForSite(session.pacing, url);
+    const page = await newTabBehind(session.context);
+    await bringForward(session, page);
+    await visit(page, url);
+  },
   run: (session, [file]) => runScript(session, file),
   dialog: answerDialog,
   quit: async (session) => {
@@ -226,7 +257,10 @@ const SESSION_COMMANDS = Object.freeze({
 async function runCommand(session, { argv: [command, ...rest], secrets = {} }) {
   if (command in SESSION_COMMANDS) return SESSION_COMMANDS[command](session, rest);
   const [tabRef, ...args] = rest;
-  return TAB_COMMANDS[command](await pickTab(session, tabRef), args, { session, secrets });
+  const page = await pickTab(session, tabRef);
+  if (command !== 'close') await bringForward(session, page);
+  if (READS_FIRST.has(command)) await waitToRead(session.pacing, page);
+  return TAB_COMMANDS[command](page, args, { session, secrets });
 }
 
 // Runs one request from a client; `send` streams its lines back. Resolves with the exit code.

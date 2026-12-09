@@ -28,6 +28,7 @@ check command a project's map configures still runs as written.
 | Its own saved profile, its last session restored | Logins (session-cookie ones too), site data and open tabs survive every quit and restart, and a long-lived profile with real history reads as a regular user; the user's everyday Chrome profile is never touched. |
 | `patchright` over a private pipe, on its latest release | Playwright with the known giveaways patched out, the same version numbers as Playwright; `setup.sh` moves it to the newest one on every run. No port is open, so no other program can drive the window. |
 | Human pacing (`human.mjs`) | Sites judge behaviour too: the mouse travels a curved path from where it last was (the driver keeps it between commands), the page scrolls by wheel in uneven steps, keys have a hold time and uneven gaps, long text is pasted. |
+| One person at one tab (`pacing.mjs`) | The tab being worked on reads as visible and focused; the others read hidden, apart from the one the window really shows, which reads visible and not focused, as in any Chrome in the background (patchright's own focus emulation made every tab visible and focused at once). A tab the driver sent mouse input to keeps reading as focused after it moves on (traps). After a page loads, the next action on it waits the time a person takes to look it over: 1.5 s plus 6 ms a word, at most 1500 words, give or take a quarter. Page loads on one site are 2.2 to 3.7 s apart. |
 
 `botcheck.mjs` proves it on two public bot-check pages (bot-detector.rebrowser.net and
 bot.sannysoft.com) and ends with `CLEAN` or names what leaked.
@@ -57,8 +58,11 @@ bot.sannysoft.com) and ends with `CLEAN` or names what leaked.
    to its latest release, and prints the version; offline, it keeps the installed one and says so.
 2. `bash "$B/launch.sh" 'https://example.com'` starts the driver and Chrome with its last session
    restored (every tab and login from before), or finds them running, opens the URL in a new
-   tab, and brings that window to the front (a second Chrome icon in the Dock). Only this script
-   takes the focus; any command starts the driver too, without it.
+   tab, and brings that window to the front (a second Chrome icon in the Dock). Apart from this
+   script, only starting Chrome itself takes the screen, once, as any app does when it opens; no
+   command does after that: `open` makes its tab behind the others, and a command switches tabs
+   for real only when this Chrome is already the app in front (else the tab it works on reads as
+   the front one to its site, while the window keeps showing the tab it showed).
 3. `node "$B/browse.mjs" run "$B/botcheck.mjs"` before the first sign-in on a machine, and after
    Chrome or patchright changed version. It must end with `CLEAN`; anything else, stop and fix it
    first.
@@ -81,13 +85,13 @@ bot.sannysoft.com) and ends with `CLEAN` or names what leaked.
 |---|---|
 | `start` | starts the driver and Chrome, or finds them running; prints Chrome's pid and the tab count |
 | `tabs` | every open tab, numbered |
-| `open <url>` | a new tab; prints the HTTP status, where it landed and every failed request |
+| `open <url>` | a new tab, made behind the others; prints the HTTP status, where it landed and every failed request |
 | `goto <tab> <url>` | the same in an open tab |
 | `close <tab>` | closes it; refuses the last tab, which would close the window |
 | `text <tab> [start] [length]` | the visible text, frames included; 4000 characters from 0 |
 | `fields <tab>` | every field with its label, name and what it shows now, the buttons, the error messages, and a line when a human check is on the page |
 | `fill <tab> '<json>'` or `@<path of a JSON file>` | fills the listed fields and prints what each one shows afterwards |
-| `click <tab> "<name regex>"` | a button, link, tab or menu item by its visible name; a JSON field in place of the name clicks any element |
+| `click <tab> "<name regex>"` | a button, link, tab or menu item by its visible name; a JSON field in place of the name clicks any element; a click that opens an alert, confirm or prompt says so at once |
 | `press <tab> <key>` | `Enter`, `Escape`, `Tab`, `ArrowDown` ... |
 | `scroll <tab> <pixels>` | by wheel; negative scrolls up |
 | `wait <tab> "<text regex>" [ms]` | until the page shows the text (15 seconds) |
@@ -99,7 +103,10 @@ bot.sannysoft.com) and ends with `CLEAN` or names what leaked.
 | `run <script.mjs>` | a flow no command covers, run inside the driver (below) |
 | `quit` | closes Chrome cleanly, saving every login, cookie and tab; the next command restores them |
 
-`<tab>` is its number from `tabs`, or any part of its URL or title; the newest match wins.
+`<tab>` is its number from `tabs`, or any part of its URL or title; the newest match wins. Every
+command but `close` makes its tab the front one first; `goto`, `click`, `fill`, `press` and
+`scroll` also wait out the reading time of the page's last load, and `open`, `goto` and `click`
+the spacing of page loads on the site.
 
 ### A form
 
@@ -164,7 +171,10 @@ needs a person's pace.
 
 A flow no command covers is a short module, run inside the driver with `run`: its default export
 gets the browser context and `print` (masked like every command's output), may return an exit
-code, and imports the same helpers by full path. It is loaded fresh on every run.
+code, and imports the same helpers by full path. It is loaded fresh on every run. It drives pages
+directly, so the front tab, the reading time and the site spacing are not applied for it, and
+`context.newPage()` takes the screen: keep `run` for what the commands cannot do, on the tab the
+last command used (it is the front one).
 
 ```js
 import { pause, humanClick, humanType, humanScroll } from '<scripts>/human.mjs';
@@ -235,7 +245,27 @@ Everything a command prints is read by the model and kept in the transcript, so:
 - A Chrome a 17.2.0 `launch.sh` left on port 9334 (or `BROWSER_PORT`) with this profile is closed
   cleanly by the first driver and reopened over the pipe with its session.
 - `osascript -e 'tell application "Google Chrome" to activate'` focuses the user's everyday
-  Chrome. `launch.sh` focuses by the pid `start` prints.
+  Chrome. `launch.sh` focuses by the pid `start` prints. JavaScript for Automation's
+  `Application(<pid>)` does not pick the Chrome with that pid either (it answered with another
+  Chrome's tabs, 2026-12-09), so no script can switch this Chrome's tab without bringing it forward.
+- patchright's `page.bringToFront()` and `context.newPage()` bring Chrome in front of the app the
+  user is in (Finder went behind it in the test): the driver switches tabs for real only when its
+  Chrome is already in front, and opens tabs with `Target.createTarget` `background: true`.
+- With patchright's focus emulation, which it turns on for every tab, every tab read as visible
+  and focused at the same moment; the driver starts Chrome with `focusControl: true` and turns
+  that emulation on for the one tab it works on.
+- An alert opened in a tab that is not the window's selected tab freezes that page until it is
+  answered, and the click that opened it waited out patchright's 30 s; the next command then hung
+  on the frozen page and stopped the queue (2026-12-09). `click` now reports the dialog the
+  moment it opens, and the driver never waits on a tab with a dialog open (2 s at most on any tab).
+- One mouse move sent to a tab makes Chrome read it as focused from then on, hidden or not
+  (seen on a fresh hidden tab, 2026-12-09; patchright's mouse code sends no focus call, and
+  turning focus emulation on and off again did not clear it): a tab the driver moved, clicked or
+  scrolled in reads `hidden`, `hasFocus() true` after it moves on, which no person's Chrome shows.
+  Nothing found clears it short of a real tab switch, which would take the screen; close the
+  tabs you opened when the job is done.
+- A mouse wheel on a tab that is not the front one never returned (200 s, 2026-12-09), since a
+  hidden page does not draw: a `run` script works on the tab the last command used.
 - `pgrep -f pattern` and `pkill -f pattern` also match the shell running them: write the
   pattern with one bracketed letter, `oneloop-browser/[p]rofile`.
 - A Cloudflare "Just a moment" page clears in about 15 seconds on its own: stay on it, never
@@ -274,6 +304,8 @@ Everything a command prints is read by the model and kept in the transcript, so:
   reaching the socket, the exit code the driver and client share, and where the runtime, profile,
   socket and log are.
 - `scripts/redact.mjs`: `redact`, the mask every printed line passes through.
+- `scripts/pacing.mjs`: `bringForward` (the front tab), `noteLoaded`, `waitToRead` and
+  `waitForSite` (the reading time and the site spacing), `newTabBehind`.
 - `scripts/human.mjs`: `pause`, `moveMouse`, `scrollIntoView`, `humanScroll`, `humanClick`,
   `humanType`, `replaceText`.
 - `scripts/forms.mjs`: `findField`, `findClickable`, `fillField`, `readBack`, `compareShown`,

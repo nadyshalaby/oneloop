@@ -1,5 +1,7 @@
 // Proves the driver's Chrome looks normal on two public bot-detection pages, one line per check.
 // Run it through the driver: node browse.mjs run <scripts>/botcheck.mjs; exit code 1 when anything is flagged.
+import { newTabBehind } from './pacing.mjs';
+
 const REBROWSER = 'https://bot-detector.rebrowser.net/';
 const SANNYSOFT = 'https://bot.sannysoft.com/';
 
@@ -19,8 +21,17 @@ async function sannysoftProblems(page, print) {
   return fails.length;
 }
 
+// A tab made behind the others, so the check never takes the screen, that reads as the front one,
+// as every command's tab does.
+async function checkTab(context) {
+  const page = await newTabBehind(context);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  return page;
+}
+
 export default async function botcheck({ context, print }) {
-  const page = await context.newPage();
+  const page = await checkTab(context);
   const problems = (await rebrowserProblems(page, print)) + (await sannysoftProblems(page, print));
   print(problems ? `NOT CLEAN: ${problems} problem(s)` : 'CLEAN: no automation flag, no leaks, normal Chrome');
   await page.close();

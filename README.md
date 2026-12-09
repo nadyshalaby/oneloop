@@ -258,7 +258,10 @@ background driver per profile, `skills/browser/scripts/driver.mjs`, starts Chrom
 pipe (no port open on the machine) and runs the commands every session sends through an
 owner-only socket, one at a time; it keeps downloads in `~/Downloads` and leaves a page's dialogs
 open. The mouse travels a curved path from where it last was, the page scrolls by wheel, keys
-have uneven gaps, and every value it enters is read back before anything is submitted, so a
+have uneven gaps, and the tab being worked on reads as visible and focused while the others
+read hidden, as in any Chrome: new tabs open behind, a tab switch is real only when that Chrome is already in front,
+the next action on a page waits the time a person takes to look it over, and page loads on one
+site are 2.2 to 3.7 s apart. Every value it enters is read back before anything is submitted, so a
 number box that turns `3,000 - 3,500` into `30,003,500` is caught, not sent.
 `skills/browser/scripts/browse.mjs` is the one-command client (`start`, `tabs`, `open`, `goto`,
 `close`, `text`, `fields`, `fill`, `click`, `press`, `scroll`, `wait`, `shot`, `eval`,

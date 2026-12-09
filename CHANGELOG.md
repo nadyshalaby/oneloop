@@ -2,6 +2,28 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **17.4.0**: The browser acts like one person at one tab ("Human feel" among the next browser
+  builds). patchright turned its focus emulation on for every tab, so every tab, the ones behind
+  included, read as visible and focused at the same moment (measured on a throwaway profile, four
+  tabs, all `visible focus=true`); the driver now starts Chrome with `focusControl: true` and
+  turns that emulation on only for the tab it works on (measured after: that tab visible and
+  focused, the others hidden). `open` used `context.newPage()` and every command
+  `page.bringToFront()`, both of which brought Chrome in front of the app the user was in (Finder
+  went behind it); the new `pacing.mjs` opens tabs with `Target.createTarget` `background: true`
+  and switches tabs for real only when the driver's Chrome is already the app in front (with
+  Finder in front through open, click, scroll and dialog, Finder stayed in front; with Chrome in
+  front, the window's tab followed the command). After each page load the next `goto`, `click`,
+  `fill`, `press` or `scroll` on it waits 1.5 s plus 6 ms a word (at most 1500 words), give or
+  take a quarter (an 800-word page: 5.7, 6.4 and 7.0 s from load to click), and `open`, `goto`
+  and `click` keep page loads on one site 2.2 to 3.7 s apart (3.1 s measured). Found while testing
+  it: a click that opened an alert in a tab behind the window's selected one waited out
+  patchright's 30 s, and the next command hung on the frozen page and stopped every command after
+  it; `click` now reports the dialog the moment it opens, and the driver skips a tab with a dialog
+  open and gives any tab at most 2 s. Not solved: one mouse move sent to a tab makes Chrome read
+  it as focused from then on, so a tab the driver moved, clicked or scrolled in reads hidden but
+  focused after it moves on (measured; patchright's mouse code sends no focus call, and focus
+  emulation on and off again did not clear it); only a real tab switch was left, which takes the
+  screen, so it is a trap in the skill. botcheck: CLEAN.
 - **17.3.0**: The browser runs through one background driver, at the user's picks ("One running
   driver" among the next browser builds, then "Private pipe (Recommended)"). `driver.mjs`, one per
   profile, starts the real Chrome over patchright's private pipe instead of an open control port,

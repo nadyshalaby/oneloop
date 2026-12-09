@@ -12,6 +12,7 @@ import { createInterface } from 'node:readline';
 import { browserPaths } from './browser-paths.mjs';
 import { runRequest } from './commands.mjs';
 import { LAUNCH_TIMED_OUT } from './driver.constants.mjs';
+import { createPacing, noteLoaded } from './pacing.mjs';
 import { tryConnect } from './driver-socket.mjs';
 import { redact } from './redact.mjs';
 
@@ -64,8 +65,10 @@ async function keepDownload(download) {
   log(`downloaded ${target}`);
 }
 
-// Dialogs stay open for the user (a command on that tab says so); downloads are kept.
-function watchPage(page, dialogs) {
+// Dialogs stay open for the user (a command on that tab says so); downloads are kept; every load
+// starts the reading time and the site's spacing.
+function watchPage(page, dialogs, pacing) {
+  page.on('load', () => noteLoaded(pacing, page).catch((err) => log(`a page load was not timed: ${err.message}`)));
   page.on('dialog', (dialog) => {
     dialogs.set(page, dialog);
     log(`a dialog (${dialog.type()}) opened on ${page.url()}`);
@@ -94,6 +97,7 @@ async function launchChrome() {
     ignoreDefaultArgs: true,
     args: [`--user-data-dir=${paths.profile}`, ...CHROME_FLAGS],
     timeout: LAUNCH_TIMEOUT_MS,
+    focusControl: true, // no focus emulation on every tab, which made all of them read as visible and focused at once
   });
 }
 
@@ -147,9 +151,11 @@ async function main() {
   }
   if (existsSync(paths.socket)) unlinkSync(paths.socket); // left by a driver that died
   const context = await launchChrome();
+  const chromePid = chromePidsOnProfile()[0];
   const dialogs = new Map();
-  context.pages().forEach((page) => watchPage(page, dialogs));
-  context.on('page', (page) => watchPage(page, dialogs));
+  const pacing = createPacing();
+  context.pages().forEach((page) => watchPage(page, dialogs, pacing));
+  context.on('page', (page) => watchPage(page, dialogs, pacing));
   const server = net.createServer();
   const queue = createQueue();
   // Chrome closed (quit, or Cmd-Q by hand): no new clients, and the request in flight still gets its answer.
@@ -163,8 +169,9 @@ async function main() {
   const session = {
     context,
     dialogs,
+    pacing,
     profile: paths.profile,
-    chromePid: () => chromePidsOnProfile()[0],
+    chromePid: () => chromePid,
     quit: () => context.close(),
   };
   server.on('connection', (socket) => serveClient(socket, session, queue));
