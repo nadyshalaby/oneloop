@@ -51,15 +51,20 @@ export async function findField(page, spec) {
   throw new Error(`no field matches ${shownSpec(spec)}`);
 }
 
-// A button, link, tab or menu item by its visible name, in any frame.
+// A button, link, tab or menu item by its visible name, in any frame; else any visible element
+// that shows the text (a card, a row, a plain div with a click handler).
 export async function findClickable(page, namePattern) {
   const name = new RegExp(namePattern, 'i');
-  for (const frame of page.frames()) {
-    if (frame.isDetached()) continue;
+  const frames = page.frames().filter((frame) => !frame.isDetached());
+  for (const frame of frames) {
     const named = frame.getByRole('button', { name }).or(frame.getByRole('link', { name })).or(frame.getByRole('tab', { name })).or(frame.getByRole('menuitem', { name }));
     if (await named.count()) return named.first();
   }
-  throw new Error(`no button, link, tab or menu item is named /${namePattern}/`);
+  for (const frame of frames) {
+    const shown = frame.getByText(name).filter({ visible: true });
+    if (await shown.count()) return shown.first();
+  }
+  throw new Error(`no button, link, tab or menu item is named /${namePattern}/, and no visible text matches it`);
 }
 
 async function kindOf(locator) {

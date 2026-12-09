@@ -11,7 +11,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { browserPaths } from './browser-paths.mjs';
 import { runRequest } from './commands.mjs';
-import { LAUNCH_TIMED_OUT } from './driver.constants.mjs';
+import { LAUNCH_TIMED_OUT, PLUGIN_VERSION } from './driver.constants.mjs';
 import { createPacing, noteLoaded, settleFocus } from './pacing.mjs';
 import { tryConnect } from './driver-socket.mjs';
 import { redact } from './redact.mjs';
@@ -55,14 +55,15 @@ async function closeOldPortChrome(chromium) {
   log(`closed the Chrome left on port ${OLD_PORT}; it reopens over the pipe with its session`);
 }
 
-// A download lands in ~/Downloads under its own name, as Chrome alone would put it.
+// A download lands in ~/Downloads under its own name, as Chrome alone would put it; resolves with its path.
 async function keepDownload(download) {
-  const name = download.suggestedFilename();
+  const name = path.basename(download.suggestedFilename()) || 'download'; // a name, never a path out of the folder
   const stem = path.parse(name);
   let target = path.join(DOWNLOADS, name);
   for (let n = 1; existsSync(target); n += 1) target = path.join(DOWNLOADS, `${stem.name} (${n})${stem.ext}`);
   await download.saveAs(target);
   log(`downloaded ${target}`);
+  return target;
 }
 
 // Dialogs stay open for the user (a command on that tab says so); downloads are kept; every load
@@ -78,7 +79,11 @@ function watchPage(page, session) {
     log(`a dialog (${dialog.type()}) opened on ${page.url()}`);
   });
   page.on('close', () => dialogs.delete(page));
-  page.on('download', (download) => keepDownload(download).catch((err) => log(`a download failed: ${err.message}`)));
+  page.on('download', (download) => {
+    const saved = keepDownload(download);
+    session.downloads.set(download, saved); // the download command waits on the same save
+    saved.catch((err) => log(`a download failed: ${err.message}`));
+  });
   page.on('framenavigated', (frame) => {
     if (frame !== page.mainFrame()) return;
     dialogs.delete(page);
@@ -126,6 +131,7 @@ function serveClient(socket, session, queue) {
   lines.once('line', (line) => {
     lines.close();
     queue.run(async () => {
+      send({ driver: PLUGIN_VERSION });
       const code = await runInClientFolder(session, line, send).catch((err) => {
         send({ err: `error: ${redact(err.message)}` });
         return 1;
@@ -162,6 +168,7 @@ async function main() {
   const session = {
     context,
     dialogs: new Map(),
+    downloads: new WeakMap(),
     pacing: createPacing(),
     profile: paths.profile,
     chromePid: () => chromePid,

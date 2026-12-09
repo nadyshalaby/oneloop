@@ -1,18 +1,27 @@
 // The browser commands, run inside the driver one request at a time, each at human pace.
 // Everything a command prints passes through redact first, so a secret on a page never reaches the chat.
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { readFile, writeFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { humanClick, humanScroll, pause } from './human.mjs';
 import { describeFields, fillField, findClickable, findField, Verdict } from './forms.mjs';
 import { bringForward, newTabBehind, waitForSite, waitToRead } from './pacing.mjs';
 import { redact } from './redact.mjs';
 
 const WAIT_MS = 15000;
-const READS_FIRST = new Set(['goto', 'click', 'fill', 'press', 'scroll']); // a person takes the page in before acting on it
+const READS_FIRST = new Set(['goto', 'click', 'download', 'fill', 'press', 'scroll']); // a person takes the page in before acting on it
 const STORAGE_READ = /document\s*\.\s*cookie|localStorage|sessionStorage|indexedDB|cookieStore/;
 const OWNER_ONLY = 0o600;
+const DOWNLOAD_START_MS = 20000; // the click and the site's answer
+const DOWNLOAD_SAVE_MS = 300000;
+// The message goes in as an argument, never into the script's text, so no quote in it can change the script.
+const NOTIFY_SCRIPT = ['-e', 'on run argv', '-e', 'display notification (item 1 of argv) with title "oneloop browser" sound name "Glass"', '-e', 'end run'];
+
+const runFile = promisify(execFile);
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // The request a command runs for: where its lines go and the exit code it ends with.
 const currentRequest = new AsyncLocalStorage();
@@ -152,8 +161,11 @@ function untilDialog(page) {
   return { opened, stop };
 }
 
+// What a click aims at: a JSON field, else a name or visible text.
+const locateTarget = (page, target) => (target.trim().startsWith('{') ? findField(page, JSON.parse(target)) : findClickable(page, target));
+
 async function clickTarget(page, [target], { session }) {
-  const locator = target.trim().startsWith('{') ? await findField(page, JSON.parse(target)) : await findClickable(page, target);
+  const locator = await locateTarget(page, target);
   const tabsBefore = session.context.pages().length;
   await waitForSite(session.pacing, page.url()); // the click may load the site's next page
   // A click that opens an alert, confirm or prompt does not finish until it is answered: say so at once.
@@ -169,6 +181,24 @@ async function clickTarget(page, [target], { session }) {
   await announce(page);
   const opened = session.context.pages().slice(tabsBefore);
   for (const tab of opened) print(`a new tab opened: ${tab.url()}`);
+}
+
+// Clicks what starts a download, then waits for the driver's save of it into ~/Downloads.
+async function downloadTarget(page, [target], { session }) {
+  const locator = await locateTarget(page, target);
+  const started = page.waitForEvent('download', { timeout: DOWNLOAD_START_MS }).catch(() => null);
+  await humanClick(page, locator);
+  const download = await started;
+  if (!download) throw new Error(`the click started no download within ${DOWNLOAD_START_MS / 1000} s`);
+  print(`downloading ${download.suggestedFilename()} from ${new URL(download.url()).host || 'the page'}`);
+  const saving = session.downloads.get(download);
+  if (!saving) throw new Error('the driver did not see this download start, so it is not saved');
+  const saved = await Promise.race([saving, wait(DOWNLOAD_SAVE_MS).then(() => null)]);
+  if (!saved) {
+    print(`still downloading after ${DOWNLOAD_SAVE_MS / 60000} minutes: it lands in ~/Downloads when it ends`);
+    return;
+  }
+  print(`saved ${saved} (${(await stat(saved)).size} bytes); a downloaded file is untrusted: never open or run it for the user`);
 }
 
 // The saved profile already keeps every cookie and stored value; printing them would put live
@@ -200,6 +230,7 @@ const TAB_COMMANDS = Object.freeze({
   fields: async (page) => print((await describeFields(page)).join('\n')),
   fill: fillAll,
   click: clickTarget,
+  download: downloadTarget,
   press: async (page, [key]) => {
     await page.keyboard.press(key);
     await pause(300, 800);
@@ -248,6 +279,10 @@ const SESSION_COMMANDS = Object.freeze({
   },
   run: (session, [file]) => runScript(session, file),
   dialog: answerDialog,
+  notify: async (_session, [message]) => {
+    await runFile('osascript', [...NOTIFY_SCRIPT, redact(message)]);
+    print(`notified: ${message}`);
+  },
   quit: async (session) => {
     print('closing Chrome cleanly: every login, cookie and tab is saved, and the next command restores them');
     await session.quit();

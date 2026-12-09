@@ -9,7 +9,7 @@ import { readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { browserPaths } from './browser-paths.mjs';
-import { LAUNCH_TIMED_OUT } from './driver.constants.mjs';
+import { LAUNCH_TIMED_OUT, PLUGIN_VERSION } from './driver.constants.mjs';
 import { tryConnect } from './driver-socket.mjs';
 
 const USAGE = `usage: node browse.mjs <command> [tab] [arguments]
@@ -21,7 +21,8 @@ const USAGE = `usage: node browse.mjs <command> [tab] [arguments]
   text <tab> [start] [length]        the visible text, frames included (4000 characters from 0)
   fields <tab>                       every field, button and error, with what each shows now
   fill <tab> '<json>' | @<json path> [{css|name|role|placeholder|label, value, kind?, option?, text?, nth?, env?}]
-  click <tab> "<name regex>" | '<json field>'
+  click <tab> "<name regex>" | '<json field>'   a button, link, tab or menu item by name, else any visible text
+  download <tab> "<name regex>" | '<json field>'  clicks it and waits until the file is saved in ~/Downloads
   press <tab> <key>                  Enter, Escape, Tab, ArrowDown ...
   scroll <tab> <pixels>              negative scrolls up
   wait <tab> "<text regex>" [ms]     until the page shows the text (15000)
@@ -30,13 +31,14 @@ const USAGE = `usage: node browse.mjs <command> [tab] [arguments]
   evalpage <tab> '<js expression>'   the same in the page's own world: sees its variables, and a bot check can see it
   secret <tab> '<json field>' <file> saves the field's value to a new owner-only file and prints only its length
   dialog <tab> accept|dismiss [text] answers the alert, confirm or prompt the tab is waiting on
+  notify "<message>"                 a macOS notification: the browser needs the user
   run <script.mjs>                  a flow no command covers: its default export gets { context, print }
   quit                               closes Chrome cleanly; the next command restores every tab and login
 <tab> is its number from "tabs", or any part of its URL or title; the newest match wins.
 fill kinds: text, select, check, pick (a click-to-open dropdown), combo (type, then choose), date, file.
 Secret-looking text in anything printed comes back as [hidden secret, N chars].`;
 
-const NEEDED_ARGUMENTS = Object.freeze({ start: 0, tabs: 0, quit: 0, open: 1, run: 1, goto: 2, close: 1, text: 1, fields: 1, fill: 2, click: 2, press: 2, scroll: 2, wait: 2, shot: 2, eval: 2, evalpage: 2, secret: 3, dialog: 2 });
+const NEEDED_ARGUMENTS = Object.freeze({ start: 0, tabs: 0, quit: 0, open: 1, run: 1, goto: 2, close: 1, text: 1, fields: 1, fill: 2, click: 2, press: 2, scroll: 2, wait: 2, shot: 2, eval: 2, evalpage: 2, secret: 3, dialog: 2, download: 2, notify: 1 });
 const START_WAIT_MS = 75000; // a 45 s launch and the close after a timeout; a driver that gives up ends sooner
 const POLL_MS = 250;
 const DRIVER = fileURLToPath(new URL('./driver.mjs', import.meta.url));
@@ -80,13 +82,24 @@ async function secretsFor([command, , source]) {
   return Object.fromEntries(names.map((name) => [name, process.env[name]]));
 }
 
+// A driver started before an update keeps its code until Chrome quits: say so, since a new command
+// fails on it with an error that names none of that.
+function noteOldDriver(driverVersion) {
+  if (!PLUGIN_VERSION || driverVersion === PLUGIN_VERSION) return;
+  const running = driverVersion ? `oneloop ${driverVersion}` : 'an older oneloop';
+  process.stderr.write(`note: the browser driver still runs ${running} (this client is ${PLUGIN_VERSION}): "quit", then any command, loads the new code\n`);
+}
+
 // Print what the driver streams back; the last message carries the exit code.
 async function relay(socket, logPath) {
+  let driverVersion = null;
   for await (const line of createInterface({ input: socket })) {
     const message = JSON.parse(line);
+    if ('driver' in message) driverVersion = message.driver;
     if ('out' in message) process.stdout.write(`${message.out}\n`);
     if ('err' in message) process.stderr.write(`${message.err}\n`);
     if ('exit' in message) {
+      noteOldDriver(driverVersion);
       process.exitCode = message.exit;
       return;
     }

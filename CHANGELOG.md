@@ -2,13 +2,34 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **17.5.0**: The browser's everyday abilities, the third of the user's picked builds ("Everyday
+  abilities"); dialogs (17.3.0, 17.4.0) and starting Chrome when it is not running (17.3.0) were
+  already there. `download <tab> "<name>"` clicks what starts a download and waits until the
+  driver has saved it in `~/Downloads` (the same save the driver makes for every download, now
+  shared with the command; 5 minutes at most), then prints the path, the size and only the host
+  it came from (measured: `oneloop-test-report.csv`, 26 bytes; a second one saved as
+  `oneloop-test-report (1).csv`; a click that starts none fails after 20 s). `click` falls back
+  to the first visible element showing the text when no button, link, tab or menu item has that
+  name (a plain `div` card with a click handler was clicked). `notify "<message>"` shows a macOS
+  notification, the message masked like every output and passed to `osascript` as an argument,
+  never inside the script. A driver started before an update keeps its code until Chrome quits,
+  and a new command then failed with "TAB_COMMANDS[command] is not a function" (measured on a
+  17.4.1 driver), so the driver now sends its release with every answer and the client prints
+  `note: the browser driver still runs ...` when they differ (measured for a driver that sends
+  none, one from 17.4.9, and none for a match). A download's name is cut to its base name before
+  it is saved. Found for 17.4.0's bug: Chrome sends `Inspector.targetCrashed` for every tab it
+  restored behind the front one (21 of 21 in patchright's protocol log), and with `focusControl`
+  patchright fails that page's setup with "Page crashed." and never lists it; reproduced in
+  plain patchright 1.64.3 (2 of 6 tabs listed), and Playwright 1.64.1 has no `focusControl`. The
+  report to patchright is the user's own: its form bars reports written with AI. botcheck: CLEAN.
 - **17.4.1**: The driver sees every tab again, at the user's pick "Hotfix now, then dig
   (Recommended)". 17.4.0 started Chrome with patchright's `focusControl: true`, and with it
   patchright never lists the tabs Chrome restores behind the front one: the real profile's driver
   saw 1 tab of 3 after its restart on 17.4.0, and a throwaway profile 2 of 20, while Chrome still
-  held them all (none was lost; Chrome reported 20 page targets, all attached). What patchright
-  waits on there is not found: making such a tab visible from another session, or reloading it,
-  did not release it. The driver now keeps patchright's focus emulation, so every tab reads as
+  held them all on the throwaway (20 page targets, all attached). Corrected in 17.5.0: on the real
+  profile the tabs did not come back by themselves; Chrome treated the quit that followed as a
+  crash (why is not known; a throwaway's 17.4.0 quit was clean and kept all 23) and offered
+  "Restore pages?". What patchright waits on, not found here, was found in 17.5.0. The driver now keeps patchright's focus emulation, so every tab reads as
   visible again, as before 17.4.0, and turns focus off through its own session on every tab but
   the worked one, at start and at each navigation commit and load (measured: 20 tabs listed, the
   worked one `visible focus=true`, the rest `visible focus=false`; a page loading in a tab behind

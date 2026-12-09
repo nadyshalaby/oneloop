@@ -263,8 +263,8 @@ the next action on a page waits the time a person takes to look it over, and pag
 site are 2.2 to 3.7 s apart. Every value it enters is read back before anything is submitted, so a
 number box that turns `3,000 - 3,500` into `30,003,500` is caught, not sent.
 `skills/browser/scripts/browse.mjs` is the one-command client (`start`, `tabs`, `open`, `goto`,
-`close`, `text`, `fields`, `fill`, `click`, `press`, `scroll`, `wait`, `shot`, `eval`,
-`evalpage`, `secret`, `dialog`, `run`, `quit`), and `botcheck.mjs`, run through it, proves the
+`close`, `text`, `fields`, `fill`, `click`, `download`, `press`, `scroll`, `wait`, `shot`, `eval`,
+`evalpage`, `secret`, `dialog`, `notify`, `run`, `quit`), and `botcheck.mjs`, run through it, proves the
 window clean on two public bot-check pages.
 
 Chrome restores its last session on every start, so every login (session-cookie ones too), all
