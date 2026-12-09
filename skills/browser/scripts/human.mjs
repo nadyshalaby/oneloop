@@ -1,30 +1,12 @@
-// Human-paced input for patchright pages: connect, curved mouse paths, wheel scrolling, uneven typing.
-const RUNTIME = process.env.BROWSER_RUNTIME || `${process.env.HOME}/.local/share/oneloop-browser`;
+// Human-paced input for patchright pages: curved mouse paths, wheel scrolling, uneven typing.
+// It runs inside the driver, which lives as long as Chrome, so the pointer each page last had is kept
+// from one command to the next and a move starts where the last one ended.
 const LONG_TEXT = 120;
 const SCROLL_TRIES = 25;
 const SELECT_MODIFIER = process.platform === 'darwin' ? 'Meta' : 'Control';
 const lastPointer = new WeakMap();
 
 export const pause = (min = 400, max = 1200) => new Promise((r) => setTimeout(r, min + Math.random() * (max - min)));
-
-// Chrome keeps running when every window is closed, but CDP then has no browser context to attach to.
-async function ensureWindow(port) {
-  const cdpUrl = `http://127.0.0.1:${port}`;
-  let targets;
-  try {
-    targets = await (await fetch(`${cdpUrl}/json/list`)).json();
-  } catch (err) {
-    throw new Error(`no Chrome answers on port ${port}: run launch.sh first`, { cause: err });
-  }
-  if (!targets.some((t) => t.type === 'page')) await fetch(`${cdpUrl}/json/new?about:blank`, { method: 'PUT' });
-}
-
-export async function connect(port = Number(process.env.BROWSER_PORT || 9334)) {
-  await ensureWindow(port);
-  const { chromium } = await import(`${RUNTIME}/node_modules/patchright/index.mjs`);
-  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
-  return { browser, context: browser.contexts()[0] };
-}
 
 async function viewportOf(page) {
   return page.evaluate(() => ({ width: innerWidth, height: innerHeight }));

@@ -251,15 +251,19 @@ hook can inject context into one; the law allows only the read-only reader anywa
 
 ## The browser
 
-`oneloop:browser` drives the Google Chrome already on the machine (macOS), started plainly with
-its own saved profile and no automation flags, through patchright: Playwright with the known
-giveaways patched out, moved to its latest release by `skills/browser/scripts/setup.sh` on every
-run. The mouse travels a curved path, the page scrolls by wheel, keys have uneven gaps, and
-every value it enters is read back before anything is submitted, so a number box that turns
-`3,000 - 3,500` into `30,003,500` is caught, not sent. `skills/browser/scripts/browse.mjs` is
-the one-command driver (`tabs`, `open`, `goto`, `close`, `text`, `fields`, `fill`, `click`,
-`press`, `scroll`, `wait`, `shot`, `eval`, `evalpage`, `secret`, `quit`), and `botcheck.mjs`
-proves the window clean on two public bot-check pages.
+`oneloop:browser` drives the Google Chrome already on the machine (macOS) with its own saved
+profile and no automation flags, through patchright: Playwright with the known giveaways patched
+out, moved to its latest release by `skills/browser/scripts/setup.sh` on every run. One
+background driver per profile, `skills/browser/scripts/driver.mjs`, starts Chrome over a private
+pipe (no port open on the machine) and runs the commands every session sends through an
+owner-only socket, one at a time; it keeps downloads in `~/Downloads` and leaves a page's dialogs
+open. The mouse travels a curved path from where it last was, the page scrolls by wheel, keys
+have uneven gaps, and every value it enters is read back before anything is submitted, so a
+number box that turns `3,000 - 3,500` into `30,003,500` is caught, not sent.
+`skills/browser/scripts/browse.mjs` is the one-command client (`start`, `tabs`, `open`, `goto`,
+`close`, `text`, `fields`, `fill`, `click`, `press`, `scroll`, `wait`, `shot`, `eval`,
+`evalpage`, `secret`, `dialog`, `run`, `quit`), and `botcheck.mjs`, run through it, proves the
+window clean on two public bot-check pages.
 
 Chrome restores its last session on every start, so every login (session-cookie ones too), all
 site data and the open tabs survive a quit or a restart. When a login runs out, Chrome fills the
@@ -300,7 +304,7 @@ law/engineering-law.md          the core law the session-start hook hands to eve
 law/engineering-code.md         the code rules the code-rules hook hands in with the first code file
 settings/loop.json              the loop's defaults: the four checks, the discovery budget, the two regexes
 skills/<command>/               one folder per command and per standalone skill; typed as /oneloop:<name>
-skills/browser/scripts/         the browser skill's scripts: setup, launch, the one-command driver, the secret mask, the bot check
+skills/browser/scripts/         the browser skill's scripts: setup, launch, the background driver and its one-command client, the secret mask, the bot check
 agents/er-reader.md             the one helper, read-only, with its model and turn cap; sent as oneloop:er-reader
 hooks/hooks.json                the wiring: which script runs on which event
 hooks/                          the nine hook scripts, their shared helpers and their tests

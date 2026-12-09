@@ -15,6 +15,7 @@ import { humanClick, moveMouse, replaceText } from './human.mjs';
  * @property {string} [kind] one of the FILLERS keys; inferred from the element when absent
  * @property {string|string[]} [value] text to type, option label, ISO date or file path(s)
  * @property {string} [env] name of an environment variable holding the text (a secret never goes on the command line)
+ * @property {string} [envValue] that variable's value, which browse.mjs reads where it runs and the driver adds; never printed
  * @property {string} [option] regex of the option to choose (pick, combo)
  */
 
@@ -27,13 +28,16 @@ const MASKED = /^•+$/;
 
 export const Verdict = Object.freeze({ SAME: 'same', REFORMATTED: 'reformatted', DIFFERS: 'differs', UNCHECKED: 'unchecked' });
 
+// A spec as an error message may show it: without the secret an "env" field carries.
+const shownSpec = (spec) => JSON.stringify({ ...spec, envValue: undefined });
+
 function locatorIn(frame, spec) {
   if (spec.css) return frame.locator(spec.css);
   if (spec.name) return frame.locator(`[name="${spec.name}"], [id="${spec.name}"]`);
   if (spec.role) return frame.getByRole(spec.role, spec.roleName ? { name: new RegExp(spec.roleName, 'i') } : {});
   if (spec.placeholder) return frame.getByPlaceholder(spec.placeholder);
   if (spec.label) return frame.getByLabel(spec.label);
-  throw new Error(`a field needs css, name, role, placeholder or label: ${JSON.stringify(spec)}`);
+  throw new Error(`a field needs css, name, role, placeholder or label: ${shownSpec(spec)}`);
 }
 
 export async function findField(page, spec) {
@@ -44,7 +48,7 @@ export async function findField(page, spec) {
     const locator = narrowed.nth(spec.nth ?? 0);
     if (await locator.count()) return locator;
   }
-  throw new Error(`no field matches ${JSON.stringify(spec)}`);
+  throw new Error(`no field matches ${shownSpec(spec)}`);
 }
 
 // A button, link, tab or menu item by its visible name, in any frame.
@@ -70,9 +74,8 @@ async function kindOf(locator) {
 
 function textFor(spec) {
   if (!spec.env) return String(spec.value);
-  const secret = process.env[spec.env];
-  if (secret === undefined) throw new Error(`the environment variable ${spec.env} is not set`);
-  return secret;
+  if (spec.envValue === undefined) throw new Error(`the environment variable ${spec.env} is not set`);
+  return spec.envValue;
 }
 
 async function isOn(locator) {

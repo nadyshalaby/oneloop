@@ -24,10 +24,10 @@ check command a project's map configures still runs as written.
 | Piece | Why |
 |---|---|
 | The user's real `/Applications/Google Chrome.app` | Reads as a normal current Chrome. Chrome for Testing reports another brand, and its Google sign-in gets challenged. |
-| Started plainly, with only `--remote-debugging-port` and `--restore-last-session` | No `--enable-automation`, so `navigator.webdriver` stays false and the user can use the window by hand. |
+| Started by its driver with our flags only | None of patchright's own launch flags (its mock keychain would lock the saved logins away), no `--enable-automation`, and `--disable-blink-features=AutomationControlled`, so `navigator.webdriver` stays false; the user can use the window by hand. |
 | Its own saved profile, its last session restored | Logins (session-cookie ones too), site data and open tabs survive every quit and restart, and a long-lived profile with real history reads as a regular user; the user's everyday Chrome profile is never touched. |
-| `patchright` over CDP, on its latest release | Playwright with the known giveaways patched out, the same version numbers as Playwright; `setup.sh` moves it to the newest one on every run. |
-| Human pacing (`human.mjs`) | Sites judge behaviour too: the mouse travels a curved path from where it last was, the page scrolls by wheel in uneven steps, keys have a hold time and uneven gaps, long text is pasted. |
+| `patchright` over a private pipe, on its latest release | Playwright with the known giveaways patched out, the same version numbers as Playwright; `setup.sh` moves it to the newest one on every run. No port is open, so no other program can drive the window. |
+| Human pacing (`human.mjs`) | Sites judge behaviour too: the mouse travels a curved path from where it last was (the driver keeps it between commands), the page scrolls by wheel in uneven steps, keys have a hold time and uneven gaps, long text is pasted. |
 
 `botcheck.mjs` proves it on two public bot-check pages (bot-detector.rebrowser.net and
 bot.sannysoft.com) and ends with `CLEAN` or names what leaked.
@@ -40,21 +40,28 @@ bot.sannysoft.com) and ends with `CLEAN` or names what leaked.
 - **Runtime** (patchright): `~/.local/share/oneloop-browser`, or `BROWSER_RUNTIME`.
 - **Saved profile**: `~/.local/share/oneloop-browser/profile`, or `BROWSER_PROFILE`; owner-only
   (700), and the one profile every job uses, from Claude Code and OpenCode alike.
-- **Control port**: 9334, or `BROWSER_PORT`. A second browser beside the first (a throwaway
-  one for a test that must not see the saved logins) is another port with another profile;
-  never a job done for the user, whose logins live only in the saved profile.
-- macOS with Google Chrome installed, `node`, `jq` and `curl`.
+- **Driver**: `driver.mjs`, one background process per profile, started by the first command and
+  ended when Chrome closes. It holds Chrome over a pipe only it has, takes commands from any
+  session through `<profile>.sock` (owner-only) and runs them one at a time, and logs to
+  `<profile>.log`. It keeps every download in `~/Downloads`, and leaves a page's alert, confirm
+  or prompt open: a command on that tab says so, and `dialog` answers it. If it dies, Chrome
+  closes with it, and the next command starts both with the session restored.
+- **A second browser** beside the first (a throwaway one for a test that must not see the saved
+  logins) is another `BROWSER_PROFILE`, with its own driver; never a job done for the user,
+  whose logins live only in the saved profile.
+- macOS with Google Chrome installed, `node` and `jq`.
 
 ## Start
 
 1. `bash "$B/setup.sh"` at the start of every browser job. It installs patchright or moves it
    to its latest release, and prints the version; offline, it keeps the installed one and says so.
-2. `bash "$B/launch.sh" 'https://example.com'` starts Chrome with its last session restored (every
-   tab and login from before), or reuses the one already running and opens the URL in it, and
-   brings that window to the front (a second Chrome icon in the Dock). Only this script takes
-   the focus; the commands below never do.
-3. `node "$B/botcheck.mjs"` before the first sign-in on a machine, and after Chrome or patchright
-   changed version. It must end with `CLEAN`; anything else, stop and fix it first.
+2. `bash "$B/launch.sh" 'https://example.com'` starts the driver and Chrome with its last session
+   restored (every tab and login from before), or finds them running, opens the URL in a new
+   tab, and brings that window to the front (a second Chrome icon in the Dock). Only this script
+   takes the focus; any command starts the driver too, without it.
+3. `node "$B/browse.mjs" run "$B/botcheck.mjs"` before the first sign-in on a machine, and after
+   Chrome or patchright changed version. It must end with `CLEAN`; anything else, stop and fix it
+   first.
 4. **Signing in.** The profile stays signed in between sessions: open the page and check with
    `text` or `fields` before signing in at all. When a login has run out, open the site's
    sign-in page: Chrome fills the login it saved (`fields` shows the user name, and the password
@@ -72,10 +79,11 @@ bot.sannysoft.com) and ends with `CLEAN` or names what leaked.
 
 | Command | What it does |
 |---|---|
+| `start` | starts the driver and Chrome, or finds them running; prints Chrome's pid and the tab count |
 | `tabs` | every open tab, numbered |
 | `open <url>` | a new tab; prints the HTTP status, where it landed and every failed request |
 | `goto <tab> <url>` | the same in an open tab |
-| `close <tab>` | closes it; refuses the last tab (Chrome with no window cannot be attached to) |
+| `close <tab>` | closes it; refuses the last tab, which would close the window |
 | `text <tab> [start] [length]` | the visible text, frames included; 4000 characters from 0 |
 | `fields <tab>` | every field with its label, name and what it shows now, the buttons, the error messages, and a line when a human check is on the page |
 | `fill <tab> '<json>'` or `@<path of a JSON file>` | fills the listed fields and prints what each one shows afterwards |
@@ -87,7 +95,9 @@ bot.sannysoft.com) and ends with `CLEAN` or names what leaked.
 | `eval <tab> '<js>'` | reads the DOM from a hidden world and prints the JSON |
 | `evalpage <tab> '<js>'` | the same in the page's own world: it sees the page's variables, and a bot check can see it, so keep it for pages you trust |
 | `secret <tab> '<json field>' <file>` | writes the field's value to a new owner-only file and prints only its length; never overwrites |
-| `quit` | closes Chrome cleanly, saving every login, cookie and tab; the next `launch.sh` restores them |
+| `dialog <tab> accept\|dismiss [text]` | answers the alert, confirm or prompt the tab waits on, after a reading pause; `text` fills a prompt |
+| `run <script.mjs>` | a flow no command covers, run inside the driver (below) |
+| `quit` | closes Chrome cleanly, saving every login, cookie and tab; the next command restores them |
 
 `<tab>` is its number from `tabs`, or any part of its URL or title; the newest match wins.
 
@@ -152,15 +162,18 @@ needs a person's pace.
 
 ### Beyond the commands
 
-A flow no command covers is a short script that imports the same modules by full path:
+A flow no command covers is a short module, run inside the driver with `run`: its default export
+gets the browser context and `print` (masked like every command's output), may return an exit
+code, and imports the same helpers by full path. It is loaded fresh on every run.
 
 ```js
-import { connect, pause, humanClick, humanType, humanScroll } from '<scripts>/human.mjs';
+import { pause, humanClick, humanType, humanScroll } from '<scripts>/human.mjs';
 import { fillField, findField, describeFields } from '<scripts>/forms.mjs';
-const { browser, context } = await connect();          // BROWSER_PORT, default 9334
-const page = context.pages().at(-1);
-await humanClick(page, page.getByRole('button', { name: 'Next' }));
-await browser.close();                                 // over CDP this only disconnects
+export default async function nextStep({ context, print }) {
+  const page = context.pages().at(-1);
+  await humanClick(page, page.getByRole('button', { name: 'Next' }));
+  print(await page.title());
+}
 ```
 
 ## Secrets stay out of the chat
@@ -179,8 +192,10 @@ Everything a command prints is read by the model and kept in the transcript, so:
   with `secret`, never through `text`, `fields` or `shot`.
 - A screenshot is an image the model reads: never `shot` a page that shows a key, a saved
   password or a payment card.
-- The profile folder is owner-only. While Chrome runs, any program on this Mac can read its
-  sessions through the control port on 127.0.0.1; `quit` closes it when the user wants it closed.
+- The profile folder and the driver's socket are owner-only, and no port is open: only programs
+  running as the user can reach the driver, and nothing reaches Chrome around it.
+- A value from `env` travels from `browse.mjs` to the driver through that socket and is never
+  printed or logged.
 
 ## Rules
 
@@ -201,10 +216,26 @@ Everything a command prints is read by the model and kept in the transcript, so:
 ## Traps already hit
 
 - Chrome started without `--restore-last-session` drops every login kept in a session cookie when
-  it quits (seen 2026-12-09); `launch.sh` passes it, and a Chrome still running from an older
-  `launch.sh` takes it at its next start.
+  it quits (seen 2026-12-09); the driver passes it.
+- patchright's own launch flags include `--use-mock-keychain` and `--password-store=basic`, which
+  would lock the profile's saved logins away, and `--disable-sync`: the driver starts Chrome with
+  none of them, and keeps only `--disable-blink-features=AutomationControlled`, since the pipe
+  alone turns `navigator.webdriver` on (botcheck caught it, 2026-12-09).
+- Chrome shows "You are using an unsupported command-line flag:
+  --disable-blink-features=AutomationControlled" on the first tab at each start. It is the price
+  of the pipe (the user kept it, 2026-12-09): sites cannot read the bar, that tab is 56 px shorter
+  until it is closed with ✕. The profile's own Local State setting does not hide it, the
+  `CommandLineFlagSecurityWarningsEnabled` policy would mark the user's everyday Chrome as
+  managed, and a SIGTERM to Chrome is a crash, not a quit.
+- A start can sit inside patchright's launch, which returns only once every restored tab is set
+  up (53 s once on the real profile, cause not found): after 45 s the driver exits with code 75
+  and `browse.mjs` starts it once more; the driver's log says so.
+- With no one listening, patchright closes a page's dialog at once and saves downloads to a temp
+  folder deleted when Chrome closes: the driver listens for both, on every tab.
+- A Chrome a 17.2.0 `launch.sh` left on port 9334 (or `BROWSER_PORT`) with this profile is closed
+  cleanly by the first driver and reopened over the pipe with its session.
 - `osascript -e 'tell application "Google Chrome" to activate'` focuses the user's everyday
-  Chrome. `launch.sh` focuses by the process that listens on the port.
+  Chrome. `launch.sh` focuses by the pid `start` prints.
 - `pgrep -f pattern` and `pkill -f pattern` also match the shell running them: write the
   pattern with one bracketed letter, `oneloop-browser/[p]rofile`.
 - A Cloudflare "Just a moment" page clears in about 15 seconds on its own: stay on it, never
@@ -232,12 +263,20 @@ Everything a command prints is read by the model and kept in the transcript, so:
 ## Files
 
 - `scripts/setup.sh`: installs patchright into the runtime folder, or updates it to the latest.
-- `scripts/launch.sh`: starts the real Chrome with its last session restored, or reuses it,
-  opens a URL, brings it to the front.
-- `scripts/browse.mjs`: the commands above.
+- `scripts/launch.sh`: starts the driver and Chrome, or finds them, opens a URL, brings the
+  window to the front.
+- `scripts/browse.mjs`: the client for the commands above: starts the driver when none answers,
+  sends the command, prints what comes back.
+- `scripts/driver.mjs`: the driver: Chrome over the pipe, the socket, the queue, downloads and
+  dialogs.
+- `scripts/commands.mjs`: the commands themselves, run inside the driver.
+- `scripts/driver-socket.mjs`, `scripts/driver.constants.mjs` and `scripts/browser-paths.mjs`:
+  reaching the socket, the exit code the driver and client share, and where the runtime, profile,
+  socket and log are.
 - `scripts/redact.mjs`: `redact`, the mask every printed line passes through.
-- `scripts/human.mjs`: `connect`, `pause`, `moveMouse`, `scrollIntoView`, `humanScroll`,
-  `humanClick`, `humanType`, `replaceText`.
+- `scripts/human.mjs`: `pause`, `moveMouse`, `scrollIntoView`, `humanScroll`, `humanClick`,
+  `humanType`, `replaceText`.
 - `scripts/forms.mjs`: `findField`, `findClickable`, `fillField`, `readBack`, `compareShown`,
   `describeFields`.
-- `scripts/botcheck.mjs`: the two bot-check pages; exit 1 when anything is flagged.
+- `scripts/botcheck.mjs`: the two bot-check pages, a `run` script; exit 1 when anything is
+  flagged.

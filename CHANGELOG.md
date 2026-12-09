@@ -2,6 +2,41 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **17.3.0**: The browser runs through one background driver, at the user's picks ("One running
+  driver" among the next browser builds, then "Private pipe (Recommended)"). `driver.mjs`, one per
+  profile, starts the real Chrome over patchright's private pipe instead of an open control port,
+  so no program reaches Chrome around it (none of its 13 processes listened on a port), and takes
+  commands from every session through `<profile>.sock`, owner-only, one at a time; `browse.mjs`
+  becomes the client that starts it when none answers, sends `cwd` and the values `env` fields
+  name, and prints the masked lines it gets back (`tabs` answered in 0.03 s). The commands move
+  to `commands.mjs`. Read in patchright 1.64.3's bundle and fixed before it bit: its own launch
+  flags carry `--use-mock-keychain`, `--password-store=basic` and `--disable-sync`, which would
+  lock the profile's saved logins away, so the driver passes none of them; the pipe alone turned
+  `navigator.webdriver` on (botcheck NOT CLEAN), so `--disable-blink-features=AutomationControlled`
+  stays, and botcheck is CLEAN again. Chrome answers that switch with its "unsupported
+  command-line flag" bar on the first tab at each start (the user saw it; that tab measured 748
+  px high against 804 for a new one); it stays, at the user's pick "Keep pipe, keep bar
+  (Recommended)", since sites cannot read the bar, the profile's own
+  `browser.command_line_flag_security_warnings_enabled` changed nothing (Chrome takes it only as
+  a policy, which would also mark the user's everyday Chrome as managed), a command-line tab did
+  not draw it away from the restored first tab, and the ways out cost the pipe or a detectable
+  fake. With no listener patchright closes a page's dialog at once and keeps downloads in a temp
+  folder deleted at close, so the driver keeps downloads in `~/Downloads` and leaves dialogs
+  open, and the new `dialog` command answers one. The first start on the real profile sat 53 s
+  inside patchright's launch, for a reason not found (not the tab mix, tab count, target order,
+  a tab that never loads or a Keychain prompt, each tried); every start after it took about a
+  second. So a start now gives up at 45 s: the driver exits with code 75 after patchright's own
+  close had its chance, and `browse.mjs` starts it once more (forced on a throwaway profile:
+  back in 19 s; a SIGTERM to Chrome, tried as the close, crashed it and lost the newest tab).
+  Because the driver lives as long as Chrome, the mouse starts each move where the last one ended
+  (two clicks: the second began at 135,211, the first had landed at 136,212; each command used to
+  start from a random point). Checked live on a throwaway profile: a Chrome a 17.2.0 `launch.sh`
+  left on its port closed cleanly and came back over the pipe with its tabs; a cookie saved
+  before the move read back; Chrome's saved login filled and submitted under the pipe; two
+  sessions' commands ran one after the other; a killed driver took Chrome with it and the next
+  command brought both back with every tab; `quit` closed cleanly. Custom flows move from
+  `connect()` over the port to `browse.mjs run <script.mjs>`, which `botcheck.mjs` now is.
+
 - **17.2.0**: The browser skill keeps everything between sessions and signs back in by itself,
   and its output keeps secrets out of the chat, at the user's words ("make the browser skill to
   be more presistent and save all browser sessions so when i asked it to automate something for

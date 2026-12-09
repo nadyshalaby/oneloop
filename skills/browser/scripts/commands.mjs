@@ -1,0 +1,244 @@
+// The browser commands, run inside the driver one request at a time, each at human pace.
+// Everything a command prints passes through redact first, so a secret on a page never reaches the chat.
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { humanClick, humanScroll, pause } from './human.mjs';
+import { describeFields, fillField, findClickable, findField, Verdict } from './forms.mjs';
+import { redact } from './redact.mjs';
+
+const WAIT_MS = 15000;
+const STORAGE_READ = /document\s*\.\s*cookie|localStorage|sessionStorage|indexedDB|cookieStore/;
+const OWNER_ONLY = 0o600;
+
+// The request a command runs for: where its lines go and the exit code it ends with.
+const currentRequest = new AsyncLocalStorage();
+
+const print = (line) => currentRequest.getStore().send({ out: redact(line) });
+const markFailed = () => {
+  currentRequest.getStore().exitCode = 1;
+};
+const firstLine = (err) => err.message.split('\n')[0];
+
+async function listTabs(context) {
+  return Promise.all(context.pages().map(async (page) => ({ page, url: page.url(), title: await page.title() })));
+}
+
+const formatTabs = (tabs) => tabs.map((tab, i) => `${i + 1}  ${tab.title.slice(0, 60)}  ${tab.url.slice(0, 140)}`).join('\n');
+
+const describeDialog = (dialog) => `${dialog.type() === 'alert' ? 'an' : 'a'} ${dialog.type()} "${dialog.message().slice(0, 120)}"`;
+
+// A page waiting on an alert, confirm or prompt answers nothing until the dialog is closed.
+function refuseBlockedTab(session, page) {
+  const dialog = session.dialogs.get(page);
+  if (dialog) throw new Error(`${describeDialog(dialog)} is open on this tab: read it, then "dialog <tab> accept|dismiss", or leave it to the user`);
+}
+
+async function findTab(context, ref) {
+  const tabs = await listTabs(context);
+  const numbered = /^\d+$/.test(ref) ? tabs[Number(ref) - 1] : undefined;
+  const needle = ref.toLowerCase();
+  const chosen = numbered ?? tabs.findLast((tab) => tab.url.toLowerCase().includes(needle) || tab.title.toLowerCase().includes(needle));
+  if (!chosen) throw new Error(`no tab matches "${ref}". Open tabs:\n${formatTabs(tabs)}`);
+  return chosen.page;
+}
+
+async function pickTab(session, ref) {
+  const page = await findTab(session.context, ref);
+  refuseBlockedTab(session, page);
+  return page;
+}
+
+const DIALOG_ANSWERS = Object.freeze(['accept', 'dismiss']);
+
+// Closes the dialog a tab is waiting on, after the pause a person takes to read it.
+async function answerDialog(session, [ref, answer, promptText]) {
+  if (!DIALOG_ANSWERS.includes(answer)) throw new Error(`answer a dialog with ${DIALOG_ANSWERS.join(' or ')}`);
+  const page = await findTab(session.context, ref);
+  const dialog = session.dialogs.get(page);
+  if (!dialog) throw new Error('no dialog is open on this tab');
+  await pause(700, 1800);
+  await (answer === 'accept' ? dialog.accept(promptText) : dialog.dismiss());
+  session.dialogs.delete(page);
+  print(`${answer === 'accept' ? 'accepted' : 'dismissed'} ${describeDialog(dialog)}`);
+}
+
+async function announce(page) {
+  await page.waitForLoadState('domcontentloaded');
+  await pause(1200, 2500);
+  print(`${await page.title()} | ${page.url()}`);
+}
+
+// Load a URL and say what a smoke test needs: the status, where it landed, and every request that failed.
+async function visit(page, url) {
+  const failures = [];
+  const noteFailed = (request) => failures.push(`${request.failure()?.errorText ?? 'failed'} ${request.url().slice(0, 140)}`);
+  const noteStatus = (response) => {
+    if (response.status() >= 400) failures.push(`${response.status()} ${response.url().slice(0, 140)}`);
+  };
+  page.on('requestfailed', noteFailed);
+  page.on('response', noteStatus);
+  const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await announce(page);
+  page.off('requestfailed', noteFailed);
+  page.off('response', noteStatus);
+  print(`status ${response?.status() ?? 'none (a file or about: page has no network response)'}`);
+  print(failures.length ? `${failures.length} failed request(s):\n  ${failures.slice(0, 10).join('\n  ')}` : 'no failed requests while loading');
+}
+
+async function frameText(frame) {
+  try {
+    return await frame.evaluate(() => document.body?.innerText ?? '');
+  } catch (err) {
+    return `[unreadable frame: ${firstLine(err)}]`;
+  }
+}
+
+async function visibleText(page) {
+  const parts = [];
+  for (const frame of page.frames()) {
+    if (frame.isDetached()) continue;
+    const text = (await frameText(frame)).replace(/\s+/g, ' ').trim();
+    if (text) parts.push(frame === page.mainFrame() ? text : `[frame ${frame.url().slice(0, 80)}] ${text}`);
+  }
+  return parts.join(' ');
+}
+
+// The fields to fill, each one that names an "env" variable carrying the value the client sent for it.
+async function readSpecs(source, secrets) {
+  const json = source.startsWith('@') ? await readFile(source.slice(1), 'utf8') : source;
+  const parsed = JSON.parse(json);
+  const specs = Array.isArray(parsed) ? parsed : [parsed];
+  return specs.map((spec) => (spec.env === undefined ? spec : { ...spec, envValue: secrets[spec.env] }));
+}
+
+const keyOf = (spec) => spec.label ?? spec.name ?? spec.css ?? spec.placeholder ?? `${spec.role} ${spec.roleName ?? ''}`.trim();
+
+// One line for one field: what it shows now, and whether that still means what was asked.
+async function fillOne(page, spec) {
+  try {
+    const { kind, shown, verdict } = await fillField(page, spec);
+    const line = `${keyOf(spec)} [${kind}] shows ${JSON.stringify(shown)}`;
+    if (verdict === Verdict.DIFFERS) return { isWrong: true, line: `DIFFERS ${line}, asked ${JSON.stringify(spec.value)}: fix it before submitting` };
+    return { isWrong: false, line: verdict === Verdict.REFORMATTED ? `ok ${line} (the page reformatted ${JSON.stringify(spec.value)})` : `ok ${line}` };
+  } catch (err) {
+    return { isWrong: true, line: `FAIL ${keyOf(spec)}: ${firstLine(err)}` };
+  }
+}
+
+async function fillAll(page, [source], { secrets }) {
+  let wrong = 0;
+  for (const spec of await readSpecs(source, secrets)) {
+    const { isWrong, line } = await fillOne(page, spec);
+    wrong += isWrong ? 1 : 0;
+    print(line);
+  }
+  if (wrong === 0) return;
+  markFailed();
+  print(`${wrong} field(s) need a look before anything is submitted`);
+}
+
+async function clickTarget(page, [target], { session }) {
+  const locator = target.trim().startsWith('{') ? await findField(page, JSON.parse(target)) : await findClickable(page, target);
+  const tabsBefore = session.context.pages().length;
+  await humanClick(page, locator);
+  await announce(page);
+  const opened = session.context.pages().slice(tabsBefore);
+  for (const tab of opened) print(`a new tab opened: ${tab.url()}`);
+}
+
+// The saved profile already keeps every cookie and stored value; printing them would put live
+// sessions into the chat.
+function refuseStorageRead(expression) {
+  if (STORAGE_READ.test(expression)) throw new Error('reading cookies or site storage would print live sessions into the chat; the saved profile keeps them, and "secret" saves one field to a file');
+}
+
+// A field's value straight into a new owner-only file, never onto the screen.
+async function saveSecret(page, [field, file]) {
+  const locator = await findField(page, JSON.parse(field));
+  const value = await locator.evaluate((el) => ('value' in el ? el.value : el.innerText.trim()));
+  if (!value) throw new Error('the field is empty: nothing saved');
+  await writeFile(file, value, { mode: OWNER_ONLY, flag: 'wx' });
+  print(`saved ${value.length} characters to ${path.resolve(file)}, readable by you only; the value is not shown`);
+}
+
+const TAB_COMMANDS = Object.freeze({
+  goto: (page, [url]) => visit(page, url),
+  close: async (page, _unused, { session }) => {
+    if (session.context.pages().length === 1) throw new Error('this is the last tab: closing it would close the window');
+    await page.close();
+    print('closed');
+  },
+  text: async (page, [start = '0', length = '4000']) => print((await visibleText(page)).slice(Number(start), Number(start) + Number(length))),
+  fields: async (page) => print((await describeFields(page)).join('\n')),
+  fill: fillAll,
+  click: clickTarget,
+  press: async (page, [key]) => {
+    await page.keyboard.press(key);
+    await pause(300, 800);
+    print(`pressed ${key}`);
+  },
+  scroll: async (page, [pixels]) => {
+    await humanScroll(page, Number(pixels));
+    print(`scrolled to ${await page.evaluate(() => Math.round(scrollY))}`);
+  },
+  wait: async (page, [pattern, ms = WAIT_MS]) => {
+    await page.waitForFunction((source) => new RegExp(source, 'i').test(document.body.innerText), pattern, { timeout: Number(ms) });
+    print(`the page shows /${pattern}/`);
+  },
+  shot: async (page, [file]) => {
+    await page.screenshot({ path: file });
+    print(`${path.resolve(file)} | ${page.url()}`);
+  },
+  eval: async (page, [expression]) => {
+    refuseStorageRead(expression);
+    print(JSON.stringify(await page.evaluate(expression), null, 1));
+  },
+  evalpage: async (page, [expression]) => {
+    refuseStorageRead(expression);
+    const isIsolated = false; // patchright's 4th argument: the page's own variables live outside its default isolated world
+    print(JSON.stringify(await page.evaluate(expression, undefined, undefined, isIsolated), null, 1));
+  },
+  secret: saveSecret,
+});
+
+// A flow no command covers: a module whose default export takes { context, print } and may
+// return an exit code; loaded fresh on every run, so an edited script runs as edited.
+async function runScript(session, file) {
+  const module = await import(`${pathToFileURL(path.resolve(file)).href}?run=${Date.now()}`);
+  const code = await module.default({ context: session.context, print });
+  if (code) markFailed();
+}
+
+const SESSION_COMMANDS = Object.freeze({
+  start: (session) => print(`Chrome pid ${session.chromePid() ?? 'unknown'} | profile ${session.profile} | ${session.context.pages().length} tab(s)`),
+  tabs: async (session) => print(formatTabs(await listTabs(session.context))),
+  open: async (session, [url]) => visit(await session.context.newPage(), url),
+  run: (session, [file]) => runScript(session, file),
+  dialog: answerDialog,
+  quit: async (session) => {
+    print('closing Chrome cleanly: every login, cookie and tab is saved, and the next command restores them');
+    await session.quit();
+  },
+});
+
+async function runCommand(session, { argv: [command, ...rest], secrets = {} }) {
+  if (command in SESSION_COMMANDS) return SESSION_COMMANDS[command](session, rest);
+  const [tabRef, ...args] = rest;
+  return TAB_COMMANDS[command](await pickTab(session, tabRef), args, { session, secrets });
+}
+
+// Runs one request from a client; `send` streams its lines back. Resolves with the exit code.
+export function runRequest(session, request, send) {
+  const store = { send, exitCode: 0 };
+  return currentRequest.run(store, async () => {
+    try {
+      await runCommand(session, request);
+    } catch (err) {
+      send({ err: `error: ${redact(err.message)}` });
+      store.exitCode = 1;
+    }
+    return store.exitCode;
+  });
+}
