@@ -162,6 +162,9 @@ opencode plugin update git+https://github.com/nadyshalaby/oneloop.git   # the ne
 opencode plugin remove git+https://github.com/nadyshalaby/oneloop.git
 ```
 
+In a folder OpenCode has not served lately, the first plugin command or two find no plugins:
+`update` says `Plugin is not configured` (the bare `opencode plugin update` says
+`No plugin updates available`); run `opencode plugin list` until it shows oneloop, then update.
 A second `add` keeps the copy OpenCode already cached; `update` is what fetches a new commit. It
 runs inside OpenCode's background server, which loads the new copy at once: open sessions carry
 on with it, nothing to restart.

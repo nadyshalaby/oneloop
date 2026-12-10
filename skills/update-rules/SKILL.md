@@ -115,12 +115,16 @@ hook points and Claude fixes; no hook asks or blocks (the law, Guards).
    is the revert below; there are no migrations; nothing else is in flight (step 1); and the
    rollback is named: the `main` commit before this one, undone with
    `git -C "$ER" revert --no-edit <this commit>`, pushed, then `claude plugin update oneloop@oneloop`
-   and, in OpenCode, `opencode plugin update git+https://github.com/nadyshalaby/oneloop.git`.
+   and, in OpenCode, `opencode plugin update git+https://github.com/nadyshalaby/oneloop.git`
+   after the wait in step 10.
 10. **Release it.** `git -C "$ER" merge --ff-only rules/<slug>` in the checkout, then
     `git -C "$ER" push origin main`: the marketplace is the GitHub repository, so the push is
     the publish. Then refresh the client in use: `claude plugin update oneloop@oneloop`, which
     fetches the marketplace and installs the new version, and `claude plugin list`, which must
-    show `oneloop@oneloop` enabled at that version; or, in OpenCode,
+    show `oneloop@oneloop` enabled at that version; or, in OpenCode, first
+    `for i in 1 2 3 4 5; do opencode plugin list | grep -q oneloop && break; sleep 1; done` (a
+    folder OpenCode has unloaded, its log says `location services evicted`, lists no plugins for
+    its first moments, and `update` then fails with `Plugin is not configured`), then
     `opencode plugin update git+https://github.com/nadyshalaby/oneloop.git`, then
     `opencode plugin list` and `opencode plugin check`, which must show the new commit current.
     Claude Code keeps running sessions on the old version until they restart (or run

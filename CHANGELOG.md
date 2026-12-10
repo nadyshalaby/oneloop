@@ -2,6 +2,27 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **17.6.2**: Two OpenCode fixes from the open items, at the user's ask ("work on open items").
+  The 17.6.1 release's `opencode plugin update git+https://github.com/nadyshalaby/oneloop.git`
+  failed twice with "Plugin is not configured" while the same command had worked for every
+  release before it. OpenCode's own log shows why: it had unloaded the folder ("location services
+  evicted" at 16:01), loaded it again at 17:27:16.946, and both tries failed by 17:27:17.127,
+  before the plugin was back. In a folder OpenCode had never served, `plugin list` found no plugins
+  on its first two calls and found oneloop from the third on, and the targeted update failed
+  there twice back to back. In a fresh folder the bare `opencode plugin update` printed
+  "No plugin updates available", having found nothing to check. The release steps and the README now run
+  `opencode plugin list` until it shows oneloop, then update; in a fresh folder that wait took
+  one round, then the update ran. The browser skill found its scripts only through Claude Code's
+  `installed_plugins.json`: without Claude Code that path came out as `/skills/browser/scripts`
+  (tried with an empty home), and in OpenCode on this machine it ran Claude Code's copy. Its path
+  line now takes the newest copy in OpenCode's cache when the shell has `OPENCODE`, which OpenCode
+  sets (checked in an OpenCode run), and Claude Code's install otherwise; both forms tried in zsh
+  and bash. Law files unchanged: engineering-law.md 12994 bytes, engineering-code.md 8588. Looked
+  at and left: the automation profile's 5.0 GB is 4.0 GB of Chrome's own on-device model
+  (`OptGuideOnDeviceModel`, also in the everyday Chrome) and normal site data; and a tab the mouse
+  touched still reads as focused after the driver moves on: a DevTools tab switch
+  (`Target.activateTarget`) left it focused and brought Chrome in front of the terminal, and
+  freezing and waking the tab changed nothing.
 - **17.6.1**: Two open items from the browser builds, at the user's ask ("work on open items").
   Two downloads with the same name at the same moment both took the same free name in
   `~/Downloads`, because the name was only checked until the save ended: the second saved over

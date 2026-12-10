@@ -35,9 +35,11 @@ bot.sannysoft.com) and ends with `CLEAN` or names what leaked.
 
 ## Where it lives
 
-- **Scripts**: `skills/browser/scripts/` under the harness root, which the law's first lines
-  name. Shell state does not survive between commands, so start each one with
-  `B="$(jq -r '.plugins["oneloop@oneloop"][0].installPath' ~/.claude/plugins/installed_plugins.json)/skills/browser/scripts"`.
+- **Scripts**: `skills/browser/scripts/` in the newest installed copy. Shell state does not
+  survive between commands, so start each one with
+  `B="$(if [ -n "${OPENCODE:-}" ]; then ls -dt ~/.cache/opencode/npm/*/*/node_modules/oneloop | head -1; else jq -r '.plugins["oneloop@oneloop"][0].installPath' ~/.claude/plugins/installed_plugins.json; fi)/skills/browser/scripts"`:
+  OpenCode sets `OPENCODE` in its shell and keeps each update in its own cache folder; Claude
+  Code names its install in `installed_plugins.json`, a file OpenCode alone does not have.
 - **Runtime** (patchright): `~/.local/share/oneloop-browser`, or `BROWSER_RUNTIME`.
 - **Saved profile**: `~/.local/share/oneloop-browser/profile`, or `BROWSER_PROFILE`; owner-only
   (700), and the one profile every job uses, from Claude Code and OpenCode alike.
