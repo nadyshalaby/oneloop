@@ -2,6 +2,16 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **17.7.1**: The release steps' OpenCode check names the commit it waits for, at the user's ask
+  ("fix the plugin check note in update-rules"). Step 10 said `opencode plugin list` and
+  `opencode plugin check` "must show the new commit current", but right after the update the
+  first `check` named the old commit marked `(current)`, twice: 17.6.2 (`d7dd5b2 (current)`,
+  then 7789715 on the next call) and 17.7.0 (`7789715 (current)`, then cc69f16); why is not
+  known. Step 10 now takes the short commit just pushed and asks `check` up to 5 times, a second
+  apart, until it names it, then prints `check` once more: with the installed commit it matched
+  on the first try, and with a commit that is not installed it gave up after 5 and the last
+  line still named the old one, so a failed update shows. Law files unchanged:
+  engineering-law.md 12994 bytes, engineering-code.md 8588.
 - **17.7.0**: A second account on one site gets its own browser profile, the side find "several
   saved accounts on one site", at the user's pick ("One profile per account (Recommended)"). On
   a throwaway profile with two fake saved logins for a test page, Chrome filled the first saved

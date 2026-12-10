@@ -126,7 +126,10 @@ hook points and Claude fixes; no hook asks or blocks (the law, Guards).
     folder OpenCode has unloaded, its log says `location services evicted`, lists no plugins for
     its first moments, and `update` then fails with `Plugin is not configured`), then
     `opencode plugin update git+https://github.com/nadyshalaby/oneloop.git`, then
-    `opencode plugin list` and `opencode plugin check`, which must show the new commit current.
+    `c=$(git -C "$ER" rev-parse --short=7 HEAD); for i in 1 2 3 4 5; do opencode plugin check | grep -q "$c" && break; sleep 1; done; opencode plugin check`,
+    which must name that commit: right after the update its first answer can still name the old
+    commit, marked `(current)` (seen in 17.6.2 and 17.7.0), so the word alone proves nothing, and
+    a commit that never shows means the update did not take.
     Claude Code keeps running sessions on the old version until they restart (or run
     `/reload-plugins`); OpenCode's update reaches open sessions by itself; new sessions get the
     new one.
