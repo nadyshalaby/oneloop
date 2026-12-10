@@ -280,7 +280,9 @@ chat, and `fill` refuses one. Everything the driver prints passes through
 secret-named fields read back as dots, cookies and site storage are never printed, and `secret`
 saves a value a page shows to an owner-only file. 2FA codes, passkeys, human checks and anything
 outward-facing stay yours. The runtime and the saved profile live outside the plugin, owner-only,
-in `~/.local/share/oneloop-browser`, so an update keeps your logins.
+in `~/.local/share/oneloop-browser`, so an update keeps your logins. A second account on a site
+gets its own profile there (`profile-<name>`, owner-only too), where you sign in once: one
+profile fills one saved account per site and cannot be made to pick another.
 
 ## Tests
 

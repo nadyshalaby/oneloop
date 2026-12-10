@@ -2,6 +2,22 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **17.7.0**: A second account on one site gets its own browser profile, the side find "several
+  saved accounts on one site", at the user's pick ("One profile per account (Recommended)"). On
+  a throwaway profile with two fake saved logins for a test page, Chrome filled the first saved
+  one on its own; `press` ArrowDown and Enter after a click in the user name field never reached
+  Chrome's list of accounts, with this Chrome behind the user's app and in front (Enter sent the
+  form as the first account); and the other user name typed over the filled one kept the filled
+  password, so the form went out with a mismatched pair, which a real site counts as a failed
+  sign-in. Two profiles, one account each, ran side by side and each kept its own sign-in
+  through a restart; a test profile at `~/.local/share/oneloop-browser/profile-<name>` came up
+  owner-only with an owner-only socket and kept its sign-in through a restart while the real
+  driver kept running, and was removed after. The skill now gives an extra account its own
+  profile there, carried on every command for that account, where the user signs in once, and
+  never types another user name over a filled one; a throwaway browser for a test lives under the
+  session's scratch folder instead. The rule it loosens: a job for the user could use only the
+  one saved profile; logins can now sit in more than one owner-only profile, each named for its
+  account. Law files unchanged: engineering-law.md 12994 bytes, engineering-code.md 8588.
 - **17.6.2**: Two OpenCode fixes from the open items, at the user's ask ("work on open items").
   The 17.6.1 release's `opencode plugin update git+https://github.com/nadyshalaby/oneloop.git`
   failed twice with "Plugin is not configured" while the same command had worked for every

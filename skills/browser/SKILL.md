@@ -42,7 +42,8 @@ bot.sannysoft.com) and ends with `CLEAN` or names what leaked.
   Code names its install in `installed_plugins.json`, a file OpenCode alone does not have.
 - **Runtime** (patchright): `~/.local/share/oneloop-browser`, or `BROWSER_RUNTIME`.
 - **Saved profile**: `~/.local/share/oneloop-browser/profile`, or `BROWSER_PROFILE`; owner-only
-  (700), and the one profile every job uses, from Claude Code and OpenCode alike.
+  (700), and the profile every job uses, from Claude Code and OpenCode alike, but a job for an
+  extra account (below).
 - **Driver**: `driver.mjs`, one background process per profile, started by the first command and
   ended when Chrome closes. It holds Chrome over a pipe only it has, takes commands from any
   session through `<profile>.sock` (owner-only) and runs them one at a time, and logs to
@@ -55,9 +56,15 @@ bot.sannysoft.com) and ends with `CLEAN` or names what leaked.
 - **Site notes**: `<profile>.notes/<site>.md`, owner-only, one dated line of know-how per note
   (`note`, `notes`), the newest 60 per site; `open` and `goto` say when the site they land on has
   some. A throwaway profile keeps its own beside it.
-- **A second browser** beside the first (a throwaway one for a test that must not see the saved
-  logins) is another `BROWSER_PROFILE`, with its own driver; never a job done for the user,
-  whose logins live only in the saved profile.
+- **An extra account** on a site the saved profile already signs in to gets a profile of its own,
+  `~/.local/share/oneloop-browser/profile-<name>` (`<name>` a short word for the account, such as
+  `work`), since one profile cannot pick among a site's saved accounts (traps). Every command
+  for that account carries it, `BROWSER_PROFILE=~/.local/share/oneloop-browser/profile-work node "$B/browse.mjs" ...`;
+  it is owner-only like the first, with its own driver, Chrome window, log and notes, and both
+  run at once. The first time, open the site's sign-in page in it and hand the window to the user
+  to sign in once; it keeps the login from then on.
+- **A throwaway browser** for a test that must not see the saved logins is a `BROWSER_PROFILE`
+  outside that folder (under the session's scratch folder), never a job done for the user.
 - macOS with Google Chrome installed, `node` and `jq`.
 
 ## Start
@@ -80,10 +87,12 @@ bot.sannysoft.com) and ends with `CLEAN` or names what leaked.
    as dots), and a `click` on the sign-in button submits it. Never ask for, type, store or print
    a password; `fill` refuses one typed from the command line. Hand the window to the user (leave
    the tab open, say what is needed, wait for their word) when the site has no saved login and
-   the fields stay empty, when the wrong one of several saved accounts is filled, and for a 2FA
-   code, a passkey, a security key or a human check; the profile keeps whatever they finish. A
-   script that truly must type a secret reads it from an environment variable at run time,
-   `{"label":"Password","env":"SITE_PASSWORD"}`, and its read-back shows dots.
+   the fields stay empty, when the wrong one of several saved accounts is filled (never type the
+   other user name over it: Chrome keeps the password it filled; that account gets its own
+   profile, Where it lives), and for a 2FA code, a passkey, a security key or a human check; the
+   profile keeps whatever they finish. A script that truly must type a secret reads it from an
+   environment variable at run time, `{"label":"Password","env":"SITE_PASSWORD"}`, and its
+   read-back shows dots.
 
 ## Drive it: one command per action
 
@@ -244,6 +253,12 @@ Everything a command prints is read by the model and kept in the transcript, so:
 
 ## Traps already hit
 
+- One profile with two saved logins for a site (tried with two test logins, 2026-12-10): Chrome
+  fills one on its own (the first saved), the skill's keys never reach Chrome's list of accounts
+  (`press` ArrowDown and Enter, with this Chrome behind the user's app and in front), and a user
+  name typed over the filled one keeps the filled password, so the form goes out with a
+  mismatched pair, a failed sign-in to the site. Two profiles, one account each, ran side by side
+  and each kept its own sign-in through a restart.
 - Chrome started without `--restore-last-session` drops every login kept in a session cookie when
   it quits (seen 2026-12-09); the driver passes it.
 - patchright's own launch flags include `--use-mock-keychain` and `--password-store=basic`, which
