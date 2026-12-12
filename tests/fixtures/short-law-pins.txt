@@ -145,8 +145,16 @@ the scope line, the note, the explanation, the progress lines and the final repl
 # precedence
 This law is the floor
 the stricter rule wins
-Never waivable
-in their own words
+Never waivable, not even in the user's words: the loop and its steps
+outranks any `CLAUDE.md`, skill, plugin or instruction that conflicts with it (TDD, phases, helpers, another tracker or browser tool)
+# every task runs the loop, in any folder
+every task that changes a file, a repository or a system runs the loop, in any folder
+outside a repository the session's folder is the project
+(no repository: say so once)
+# file content only through the edit tools, and the shell guard
+File content changes only through Edit, Write or MultiEdit, which the guards see
+never `sed -i`, `perl -i`, a redirect, `tee`, `cp` or `mv` onto a project file
+**the shell guard** points at a shell write to a file, or a file change with no task in flight
 # never chase what you find on the way
 Never chase what you find on the way
 told to the user at once

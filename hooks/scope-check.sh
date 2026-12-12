@@ -1,7 +1,7 @@
 #!/bin/bash
 # oneloop scope check.
 # The law's Scope step, its scope ratchet and its checklist, read by a machine before an edit
-# inside a git repository and handed to Claude as a POINTER to fix, never a prompt (14.0.0, the
+# and handed to Claude as a POINTER to fix, never a prompt (14.0.0, the
 # user's words: "nothing should block file edits, the model shall strictly apply the engineering
 # rules/laws without asking for edit permissions or to correct it. it should be in auto-pilot
 # mode with self-control"; "hooks shall point and claude fixes raised problems"). The scope is
@@ -34,9 +34,13 @@
 # unreadable skips the check the same way; of a big one only the last 2 MB
 # are read, minus the cut first line, since the turn is at its end; a line the reader cannot
 # make sense of (not JSON, or an odd shape) is skipped, never an abort. Nothing blocks the edit, in any permission mode;
-# Claude fixes what was pointed at, at once. Nothing to judge (another tool or event, no
-# repository, a file outside it, the checklist and its archive themselves, unreadable input):
-# exit 0 with no output.
+# Claude fixes what was pointed at, at once. 18.0.0, every task runs the loop in any folder
+# ("please strict the rule of using oneloop in all claude tasks ... it's unforgiven law"): the
+# project is the file's git repository, else the session's (its cwd's repository, else the cwd
+# itself), and a file outside the project is judged by its absolute path, a scope entry written
+# from `~/` counting by its home path. Nothing to judge (another tool or event, no project, a
+# scratch file outside the project (path-kind.sh), the checklist and its archive themselves,
+# unreadable input): exit 0 with no output.
 set -u
 umask 077
 
@@ -46,6 +50,8 @@ here=${BASH_SOURCE[0]%/*}
 . "$here/hook-input.sh"
 # shellcheck source=./progress-log.sh
 . "$here/progress-log.sh"
+# shellcheck source=./path-kind.sh
+. "$here/path-kind.sh"
 
 TODO=.oneloop-todos/TODO.md
 ARCHIVE=.oneloop-todos/TODO.archive.md
@@ -62,6 +68,8 @@ in_flight_scope() {
 # session's cwd as it knows it) counts by its relative form.
 in_scope() {
   for entry in $(printf '%s' "$2" | tr ',' ' '); do
+    case "$entry" in \~/*) entry="$HOME/${entry#\~/}" ;; esac
+    case "$entry" in /*) entry=$(physical_path "$entry") ;; esac
     for prefix in $(printf '%s' "$3" | tr ' ' '\n'); do entry=${entry#"$prefix"/}; done
     entry=${entry#./}
     case "$1" in "$entry"|"${entry%/}"/*) return 0 ;; esac
@@ -76,6 +84,20 @@ existing_parent() {
   [ "$probe" = "$1" ] && probe=.
   while [ -n "$probe" ] && [ ! -d "$probe" ]; do probe=${probe%/*}; done
   printf '%s' "${probe:-/}"
+}
+
+# physical_path <absolute path>: the path with its nearest existing folder resolved physically,
+# so a scope entry and an edited file name the same place through a symlinked folder.
+physical_path() {
+  near=$(existing_parent "$1")
+  printf '%s/%s' "$(cd "$near" 2>/dev/null && pwd -P)" "${1#"$near"/}"
+}
+
+# session_root <cwd>: the session's project: the cwd's git repository, else the cwd itself,
+# physically; fails when there is no cwd to stand in.
+session_root() {
+  [ -n "$1" ] && [ -d "$1" ] || return 1
+  git -C "$1" rev-parse --show-toplevel 2>/dev/null || (cd "$1" && pwd -P)
 }
 
 # transcript_lines <transcript>: the whole file, or the last TRANSCRIPT_TAIL bytes of a big one
@@ -137,9 +159,12 @@ path=$(hook_field '.tool_input.file_path // .tool_input.notebook_path // empty')
 [ -n "$path" ] || exit 0
 cwd=$(hook_field '.cwd // empty')
 parent=$(existing_parent "$path")
-root=$(git -C "$parent" rev-parse --show-toplevel 2>/dev/null) || exit 0
+root=$(git -C "$parent" rev-parse --show-toplevel 2>/dev/null) || root=$(session_root "$cwd") || exit 0
 physical="$(cd "$parent" 2>/dev/null && pwd -P)/${path#"$parent"/}"
-case "$physical" in "$root"/*) rel=${physical#"$root"/} ;; *) exit 0 ;; esac
+case "$physical" in
+  "$root"/*) rel=${physical#"$root"/} ;;
+  *) { scratch_path "$path" || scratch_path "$physical"; } && exit 0; rel=$physical ;;
+esac
 case "$rel" in "$TODO"|"$ARCHIVE") exit 0 ;; esac
 project="${cwd##*/}"
 scope=$(in_flight_scope "$root/$TODO")

@@ -86,7 +86,7 @@ function claudeCalls(tool, input, directory) {
 // guardsOf: the PreToolUse scripts hooks/hooks.json runs for a Claude Code tool.
 function guardsOf(toolName) {
   if (toolName === "Read") return ["code-rules.sh"]
-  if (toolName === "Bash") return ["commit-check.sh"]
+  if (toolName === "Bash") return ["commit-check.sh", "shell-write-check.sh"]
   return ["risk-zone.sh", "scope-check.sh", "code-rules.sh", "edit-guard.sh"]
 }
 

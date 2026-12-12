@@ -11,6 +11,11 @@
 # uses (`references/`, `law/engineering-code.md`, `settings/loop.json`) resolve from either part.
 # After a compaction or a resume, part 2 adds the re-anchor: the law is the law, a task in
 # flight resumes at the loop step it was in, and nothing from before the loss counts as proof.
+# 18.0.0, setup is part of the install on every machine ("it should be part of the plugin
+# installation process", "not only this device"): in Claude Code, part 1 ends with one line when
+# `tools/setup.sh --check` finds the machine's setup incomplete (the oneloop block missing from
+# the global CLAUDE.md, a competing plugin enabled by the user's or the project's settings),
+# naming what is missing and the command that completes it; OpenCode has no such setup.
 # Unreadable input, another event, a part that is not 1 or 2, or a law file that cannot be read
 # (one log line each): exit 0 with no output.
 set -u
@@ -71,14 +76,25 @@ header() {
   printf 'oneloop %s, the engineering law, always on, part %s of 2 (lines %s to %s of law/engineering-law.md; the other part is another SessionStart context, and the two together are the whole law). Harness root: %s (the paths references/, law/ and settings/ below are under it).\n\n' "$(version)" "$1" "$2" "$3" "$ROOT"
 }
 
-# context <reason> <part>: the header, that part of the law verbatim, and on part 2 the anchor
-# when there is one.
+# setup_note <cwd>: the line Claude Code gets when the machine's oneloop setup is incomplete for
+# a session in <cwd>: what `tools/setup.sh --check` names missing and the command that completes
+# it; nothing when it is complete, under OpenCode, or when the check cannot run.
+setup_note() {
+  [ "${ONELOOP_CLIENT:-Claude}" != OpenCode ] && [ -r "$ROOT/tools/setup.sh" ] || return 0
+  gaps=$(bash "$ROOT/tools/setup.sh" --check "$1" 2>/dev/null | awk '/^missing: / { sub(/^missing: /, ""); printf "%s%s", sep, $0; sep = "; " }')
+  [ -n "$gaps" ] || return 0
+  printf '\noneloop setup is incomplete on this machine: %s. Tell the user once, in one line, and give the command that completes it: bash %s/tools/setup.sh\n' "$gaps" "$ROOT"
+}
+
+# context <reason> <part> <cwd>: the header, that part of the law verbatim, then on part 1 the
+# setup note and on part 2 the anchor, when there is one.
 context() {
   split=$(split_line)
   last=$(awk 'END { print NR }' "$LAW")
   if [ "$2" = 1 ]; then
     header 1 1 $((split - 1))
     head -n $((split - 1)) "$LAW"
+    setup_note "$3"
   else
     header 2 "$split" "$last"
     tail -n +"$split" "$LAW"
@@ -98,6 +114,6 @@ case "$part" in
   *) append_log "$project" "law | ${reason:-start} | part not 1 or 2"; exit 0 ;;
 esac
 [ -r "$LAW" ] || { append_log "$project" "law | missing | $LAW"; exit 0; }
-context "$reason" "$part" | jq -Rs '{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: .}}'
+context "$reason" "$part" "$cwd" | jq -Rs '{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: .}}'
 append_log "$project" "law | ${reason:-start} | part $part"
 exit 0

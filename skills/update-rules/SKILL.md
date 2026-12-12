@@ -19,15 +19,15 @@ release it in one step, the same way the law's 1.11 ships anything else.
 
 | The rule | Its file | Who pays for it |
 |---|---|---|
-| Binds every task in every session | `law/engineering-law.md`, handed to every session by `hooks/session-start.sh` as it starts, in two parts (Claude Code keeps only a preview of a hook context over 10,000 characters), and again after a compaction | every session, from its first turn; capped at 90 lines and 13,300 characters |
+| Binds every task in every session | `law/engineering-law.md`, handed to every session by `hooks/session-start.sh` as it starts, in two parts (Claude Code keeps only a preview of a hook context over 10,000 characters), and again after a compaction | every session, from its first turn; capped at 90 lines and 13,800 characters |
 | Binds every line of code written | `law/engineering-code.md`, handed to a session by `hooks/code-rules.sh` with the first code file it reads or edits (its `paths:` globs say which files count) | every session that touches code, once; capped at 60 lines and 8,600 characters |
 | The reasons and procedures behind an always-on rule | `references/01-always-on-law/1.x-*.md`, the long forms | only when read |
-| The loop's defaults: the four checks, the discovery budget, the two regexes | `settings/loop.json`, read by the hooks and named by the law | nothing per turn |
+| The loop's defaults: the four checks, the discovery budget, the two regexes, the competing plugins | `settings/loop.json`, read by the hooks and `tools/setup.sh`, named by the law | nothing per turn |
 | A command the user types | `skills/<command>/SKILL.md`, served as `/oneloop:<command>` | its description in every session's skill list; the body when called |
 | The one helper, the read-only reader | `agents/er-reader.md`, served as `oneloop:er-reader` | its description in every session's agent list; the body when sent |
 | Detail one step or command reads | `references/<nn>-*/<n.n>-*.md` | only when read |
 | Enforced by a machine at the tool boundary | `hooks/<name>.sh`, wired in `hooks/hooks.json` under `${CLAUDE_PLUGIN_ROOT}` | a process on every matching event |
-| How the rules reach Claude Code | `.claude-plugin/plugin.json` (the plugin, its version), `.claude-plugin/marketplace.json` (this repository as its own marketplace), `hooks/hooks.json`; `tools/setup-statusline.sh` for the status line, the one thing a plugin cannot set | nothing per turn |
+| How the rules reach Claude Code | `.claude-plugin/plugin.json` (the plugin, its version), `.claude-plugin/marketplace.json` (this repository as its own marketplace), `hooks/hooks.json`; `tools/setup.sh`, the last install step on every machine, for what a plugin cannot set from its own files (the status line, the oneloop block in the global `CLAUDE.md`, the competing plugins in `settings/loop.json` turned off) | nothing per turn |
 
 Put a rule on the cheapest layer that still binds when it must: the core only for what every
 task needs, the code rules for what only writing code needs (the core keeps a one-line summary

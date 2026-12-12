@@ -34,18 +34,22 @@ touches money, auth or data loss.
 ```
 claude plugin marketplace add nadyshalaby/oneloop
 claude plugin install oneloop@oneloop
-bash "$(jq -r '.plugins["oneloop@oneloop"][0].installPath' ~/.claude/plugins/installed_plugins.json)/tools/setup-statusline.sh"
+bash "$(jq -r '.plugins["oneloop@oneloop"][0].installPath' ~/.claude/plugins/installed_plugins.json)/tools/setup.sh"
 ```
 
-The third line sets up the status line, the one thing a plugin can't wire itself. It backs up
-`~/.claude/settings.json` first and leaves a status line it doesn't know alone (`--check` reads
-it, `--remove` undoes it, `--force` replaces it anyway).
+The third line is part of the install, on every machine. It does the three things a plugin
+can't do from its own files: it sets the status line, writes a short oneloop block at the top
+of `~/.claude/CLAUDE.md` saying every task runs the loop and the law beats any line that
+conflicts with it, and disables plugins that compete with oneloop's own tools (the list is
+`competing_plugins` in `settings/loop.json`). It backs files up to `~/.claude/backups/oneloop/`
+first and is safe to run again; `--check` says what's missing, `--remove` takes the block and
+the status line out. Until it has run, every session start says what's missing.
 
 New sessions load the plugin. A running session picks it up on `/reload-plugins` or a restart.
 
 ```
 claude plugin update oneloop@oneloop      # newest version from GitHub
-claude plugin uninstall oneloop@oneloop   # then setup-statusline.sh --remove if you set it up
+claude plugin uninstall oneloop@oneloop   # run tools/setup.sh --remove first
 ```
 
 ### OpenCode
@@ -125,8 +129,9 @@ key directories, 5 to 10 entry-point files and the house conventions.
 | `loop-reminder.sh` | adds one reminder line to every prompt |
 | `code-rules.sh` | hands in the code rules with the first code file |
 | `risk-zone.sh` | points at the first edit to a risky path |
-| `scope-check.sh` | points at an edit outside the task's scope, or before the scope is printed |
+| `scope-check.sh` | points at an edit outside the task's scope, or before the scope is printed, in any folder |
 | `commit-check.sh` | points at a commit with a task still open or the checklist not gitignored |
+| `shell-write-check.sh` | points at a shell command that writes a file the edit guards can't see, or changes files with no task open |
 | `edit-guard.sh` | points at an edit that adds a code-rule break, with the fix |
 | `progress-notify.sh` | logs progress and sends a desktop notification when a turn ends or waits on you |
 | `statusline.sh` | draws the status line |
@@ -144,7 +149,7 @@ agents/           the one read-only helper, oneloop:er-reader
 hooks/            hook scripts, hooks.json wiring, hooks/tests/
 opencode/         the OpenCode entry and its helpers
 settings/         loop.json, the loop's defaults
-tools/            setup-statusline.sh
+tools/            setup.sh, the install step, and setup-statusline.sh
 references/       the numbered pages the law cites
 tests/            the repository's own tests and fixtures
 CLAUDE.md         this repository's own map

@@ -24,16 +24,21 @@
 # transcript, or one that cannot be read, is not judged (some transcripts keep none of the text
 # sent along with a tool call), nor (16.0.1) is a turn with a message stored reworded, a thinking
 # block with text in place of its text block, as real transcripts keep it, while an empty signed
-# thinking block beside a text block changes nothing. The checklist and its archive themselves,
-# files outside the repository, other tools and events and unreadable input are nothing to
-# judge, and the guard never prints a decision. SCOPE_CHECK_SH points the test at another copy
-# of the script, for a watched failure; the copy needs hook-input.sh and progress-log.sh beside it.
+# thinking block beside a text block changes nothing. 18.0.0, every task runs the loop in any
+# folder: a file outside the project is judged by its absolute path (a scope entry written from
+# `~/` counts by its home path), and in a session with no repository the cwd is the project,
+# its checklist the cwd's. The checklist and its archive themselves, a scratch file outside the
+# project (ONELOOP_SCRATCH names the scratch folder here, since the fixtures live in $TMPDIR),
+# other tools and events and unreadable input are nothing to judge, and the guard never prints
+# a decision. SCOPE_CHECK_SH points the test at another copy of the script, for a watched
+# failure; the copy needs hook-input.sh, progress-log.sh and path-kind.sh beside it.
 # shellcheck source-path=SCRIPTDIR
 # shellcheck source=../../tests/harness.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../../tests/harness.sh"
 here=$(dirname "${BASH_SOURCE[0]}")
 SCRIPT="${SCOPE_CHECK_SH:-$here/../scope-check.sh}"
 export CLAUDE_CONFIG_DIR="$WORK/config"
+export ONELOOP_SCRATCH="$WORK/scratch"
 LOG="$WORK/config/progress.log"
 P="$WORK/p"
 T=""
@@ -41,7 +46,7 @@ TICK=$(printf '\140')
 TODO=".oneloop-todos/TODO.md"
 
 build_fixture() {
-  mkdir -p "$P/src/util" "$P/src/cart" "$P/.oneloop-todos" "$WORK/elsewhere" || return 1
+  mkdir -p "$P/src/util" "$P/src/cart" "$P/.oneloop-todos" "$WORK/elsewhere" "$WORK/scratch" "$WORK/plain" "$WORK/home" || return 1
   git init -q "$P" && : > "$P/src/util/math.ts" && : > "$P/src/cart/summary.ts" && : > "$P/README.md" && : > "$WORK/elsewhere/x.ts"
 }
 
@@ -105,19 +110,19 @@ How it will work:
 The effect: the same total, a clearer name.
 The risks: a string reference to the old name."
 
-# event_json <tool> <path>: the edit event as Claude Code sends it, with the transcript when the
-# case has one.
+# event_json <tool> <path> [cwd]: the edit event as Claude Code sends it, from the session's
+# cwd (the repo when not named), with the transcript when the case has one.
 event_json() {
-  jq -cn --arg t "$1" --arg p "$2" --arg c "$P" --arg tr "$T" \
+  jq -cn --arg t "$1" --arg p "$2" --arg c "${3:-$P}" --arg tr "$T" \
     '{hook_event_name: "PreToolUse", tool_name: $t, cwd: $c, session_id: "s1",
       tool_input: (if $t == "NotebookEdit" then {notebook_path: $p} else {file_path: $p, new_string: "x"} end)}
      + (if $tr == "" then {} else {transcript_path: $tr} end)'
 }
 
-# decide <tool> <path>: `fix` for a pointer, `pass` for silence, a stray decision or anything
-# else as it is; the whole output is kept in last.json for the field readers below.
+# decide <tool> <path> [cwd]: `fix` for a pointer, `pass` for silence, a stray decision or
+# anything else as it is; the whole output is kept in last.json for the field readers below.
 decide() {
-  out=$(event_json "$1" "$2" | bash "$SCRIPT")
+  out=$(event_json "$1" "$2" "${3:-$P}" | bash "$SCRIPT")
   printf '%s' "$out" > "$WORK/last.json"
   if [ -z "$out" ]; then printf 'pass'; return; fi
   printf '%s' "$out" | jq -r '.hookSpecificOutput as $h | if $h.permissionDecision then "decision:" + $h.permissionDecision elif (($h.additionalContext // "") | contains("Fix it now:")) then "fix" else "unreadable" end'
@@ -275,7 +280,7 @@ test_a_big_transcript_is_read_from_its_tail() {
   T=""
 }
 
-test_the_checklist_itself_and_files_outside_are_not_judged() {
+test_the_checklist_itself_and_scratch_files_are_not_judged() {
   checklist "- [~] t (scope: src/util/math.ts)"
   assert_eq "the checklist itself is never judged" pass "$(decide Write "$P/$TODO")"
   assert_eq "nor is its archive" pass "$(decide Write "$P/.oneloop-todos/TODO.archive.md")"
@@ -284,8 +289,25 @@ test_the_checklist_itself_and_files_outside_are_not_judged() {
   rm -f "$P/$TODO"
   assert_eq "writing the checklist when there is none passes" pass "$(decide Write "$P/$TODO")"
   before=$(wc -l < "$LOG" | tr -d ' ')
-  assert_eq "a file in a folder with no repository passes" pass "$(decide Edit "$WORK/elsewhere/x.ts")"
+  assert_eq "a scratch file outside the project passes" pass "$(decide Write "$WORK/scratch/notes.md")"
+  assert_eq "and so does Claude Code's own session store" pass "$(decide Write "$WORK/config/projects/x/memory/a.md")"
   assert_eq "and logs nothing" "$before" "$(wc -l < "$LOG" | tr -d ' ')"
+}
+
+test_files_outside_a_repository_are_judged() {
+  checklist "- [~] t (scope: src/util/math.ts)"
+  assert_eq "a file outside the repository is judged against its checklist" fix "$(decide Edit "$WORK/elsewhere/x.ts")"
+  assert_contains "by its absolute path" "elsewhere/x.ts is outside the scope of the task in flight" "$(last additionalContext)"
+  checklist "- [~] t (scope: src/util/math.ts, $WORK/elsewhere/x.ts)"
+  assert_eq "its absolute path on the task line covers it" pass "$(decide Edit "$WORK/elsewhere/x.ts")"
+  checklist "- [~] t (scope: ~/.zshrc)"
+  assert_eq "a scope entry written from ~/ covers the home file" pass "$(HOME="$WORK/home" decide Edit "$WORK/home/.zshrc")"
+  assert_eq "a session with no repository has no task in flight yet" fix "$(decide Edit "$WORK/plain/notes.md" "$WORK/plain")"
+  assert_contains "and the fix is its own checklist" "no task in flight in .oneloop-todos/TODO.md" "$(last additionalContext)"
+  mkdir -p "$WORK/plain/.oneloop-todos" && printf -- '- [~] notes (scope: notes.md)\n' > "$WORK/plain/.oneloop-todos/TODO.md"
+  assert_eq "with a line in flight there, its file passes" pass "$(decide Edit "$WORK/plain/notes.md" "$WORK/plain")"
+  assert_eq "and another file there is pointed at" fix "$(decide Write "$WORK/plain/other.md" "$WORK/plain")"
+  assert_contains "by its path in that folder" "other.md is outside the scope of the task in flight (scope: notes.md)" "$(last additionalContext)"
 }
 
 test_a_new_file_in_a_new_folder_is_judged_by_its_repository() {
@@ -315,7 +337,8 @@ test_the_forms_a_scope_is_written_in
 test_the_scope_line_and_the_explanation_must_be_visible
 test_a_turn_stored_reworded_is_not_judged
 test_a_big_transcript_is_read_from_its_tail
-test_the_checklist_itself_and_files_outside_are_not_judged
+test_the_checklist_itself_and_scratch_files_are_not_judged
+test_files_outside_a_repository_are_judged
 test_a_new_file_in_a_new_folder_is_judged_by_its_repository
 test_other_tools_events_and_bad_input
 report

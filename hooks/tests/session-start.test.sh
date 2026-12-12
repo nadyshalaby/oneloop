@@ -9,6 +9,11 @@
 # part 2 adds the re-anchor (the law is the law, a task in flight resumes at its loop step,
 # nothing from before the loss counts as proof); a start it cannot serve (another event,
 # malformed input, a part other than 1 or 2, a root with no law) prints nothing, logged.
+# 18.0.0: in Claude Code, on a machine whose setup tools/setup.sh --check finds incomplete (the
+# fake config dir's CLAUDE.md without the oneloop block, a competing plugin enabled by the user's
+# or the project's settings), part 1 ends with one line naming what is missing and the command;
+# a complete setup, OpenCode and a root with no setup script add nothing. The other cases run
+# against a complete setup, so the parts stay the law byte for byte.
 # SESSION_START_SH points the test at another copy of the script, for a watched failure; the copy
 # needs hook-input.sh and progress-log.sh beside it. ONELOOP_HOME points the hook at a root; the
 # test builds one with a tiny law and its own manifest, one with a long law whose only heading
@@ -24,9 +29,13 @@ REAL=$(cd "$here/../.." && pwd)
 FAKE="$WORK/root"
 LONG="$WORK/long"
 LIMIT=10000
+SETUP_BLOCK="<!-- oneloop:begin -->
+## oneloop is the law here
+<!-- oneloop:end -->"
 
 build_fake_roots() {
-  mkdir -p "$FAKE/law" "$FAKE/.claude-plugin" "$LONG/law" "$LONG/.claude-plugin" || return 1
+  mkdir -p "$FAKE/law" "$FAKE/.claude-plugin" "$LONG/law" "$LONG/.claude-plugin" "$WORK/config" "$WORK/proj/.claude" || return 1
+  printf '%s\n' "$SETUP_BLOCK" > "$WORK/config/CLAUDE.md"
   printf '# Engineering law (always on)\n\nLine two of a tiny law.\n' > "$FAKE/law/engineering-law.md"
   printf '{"name": "oneloop", "version": "0.0.1"}\n' > "$FAKE/.claude-plugin/plugin.json"
   awk 'BEGIN { print "# A long law"; print "## The only heading"; for (i = 1; i <= 170; i++) printf "Line %03d of a law that runs long, filling the file to near its cap.\n", i }' > "$LONG/law/engineering-law.md"
@@ -119,6 +128,29 @@ test_a_lone_heading_at_the_top_does_not_pin_the_split() {
   assert_contains "but near the middle" "Line 08" "$first"
 }
 
+# start_in <part> <cwd> [client]: the hook's output for a fresh start in <cwd> against the
+# repository's root, in Claude Code unless the client is named.
+start_in() {
+  jq -cn --arg c "$2" '{hook_event_name: "SessionStart", how_started: "startup", cwd: $c}' \
+    | ONELOOP_CLIENT="${3:-Claude}" ONELOOP_HOME="$REAL" bash "$SCRIPT" "$1"
+}
+
+test_an_incomplete_setup_is_named_in_part_one() {
+  assert_missing "a complete setup adds nothing" "oneloop setup is incomplete" "$(context "$(start_in 1 "$WORK/proj")")"
+  : > "$WORK/config/CLAUDE.md"
+  ctx=$(context "$(start_in 1 "$WORK/proj")")
+  assert_contains "with no oneloop block, part 1 names it and the command" "oneloop setup is incomplete on this machine: the oneloop block in $WORK/config/CLAUDE.md. Tell the user once, in one line, and give the command that completes it: bash $REAL/tools/setup.sh" "$ctx"
+  assert_eq "after the law" "oneloop setup is incomplete" "$(printf '%s\n' "$ctx" | tail -n 1 | cut -c1-27)"
+  assert_missing "part 2 never carries it" "oneloop setup is incomplete" "$(context "$(start_in 2 "$WORK/proj")")"
+  assert_missing "OpenCode has no such setup" "oneloop setup is incomplete" "$(context "$(start_in 1 "$WORK/proj" OpenCode)")"
+  assert_missing "a root with no setup script adds nothing" "oneloop setup is incomplete" "$(context "$(start startup 1)")"
+  printf '%s\n' "$SETUP_BLOCK" > "$WORK/config/CLAUDE.md"
+  printf '{"enabledPlugins": {"playwright@claude-plugins-official": true}}\n' > "$WORK/proj/.claude/settings.json"
+  assert_contains "a competing plugin the project enables is named" "oneloop setup is incomplete on this machine: competing plugins this project enables: playwright@claude-plugins-official ($WORK/proj/.claude/settings.json)." "$(context "$(start_in 1 "$WORK/proj")")"
+  assert_eq "and part 1 stays under the limit" yes "$(under "$LIMIT" "$(printf '%s 0' "$(context "$(start_in 1 "$WORK/proj")" | wc -c | tr -d ' ')")")"
+  rm -f "$WORK/proj/.claude/settings.json"
+}
+
 test_nothing_to_serve_prints_nothing() {
   assert_eq "another event prints nothing" "" "$(jq -cn '{hook_event_name: "Stop", cwd: "/tmp/proj"}' | bash "$SCRIPT" 1)"
   out=$(printf 'nope' | bash "$SCRIPT" 1 2>&1; printf 'exit=%s' "$?")
@@ -137,5 +169,6 @@ test_a_fresh_start_carries_the_law_in_two_parts
 test_compact_and_resume_anchor_part_two
 test_the_repositorys_own_law_ships_whole_in_two_parts
 test_a_lone_heading_at_the_top_does_not_pin_the_split
+test_an_incomplete_setup_is_named_in_part_one
 test_nothing_to_serve_prints_nothing
 report

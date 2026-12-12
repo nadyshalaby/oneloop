@@ -18,7 +18,7 @@ The map for this repository: the checks, where things live, where to start. Read
 - `hooks/`: `hooks.json` (the wiring), the hook scripts, their shared helpers (`hook-input.sh`, `progress-log.sh`, `path-kind.sh`) and `hooks/tests/`.
 - `opencode/`: `plugin.js`, the OpenCode 2.x entry that `package.json` exports for `opencode plugin add`: it hands OpenCode the law, the skills, the helper agent (`register-agents.js`), the guards' pointers and the notifier's events (`watch-events.js`) through the same hook scripts (`run-hook.js`).
 - `settings/`: `loop.json`, the loop's defaults.
-- `tools/`: `setup-statusline.sh`, the one-time status line setup, the one thing a plugin cannot wire (kept out of `bin/`, which claude.ai refuses in a plugin).
+- `tools/`: `setup.sh`, the last install step on every machine (the status line through `setup-statusline.sh`, the oneloop block in the global `CLAUDE.md`, the competing plugins off), what a plugin cannot do from its own files (kept out of `bin/`, which claude.ai refuses in a plugin).
 - `references/`: the numbered pages the law cites, one file each, grouped by number.
 - `tests/`: the repository's own tests and their fixtures (`tests/fixtures/`).
 - `.oneloop-todos/`: this repository's own checklist, `TODO.md` and `TODO.archive.md`, hidden at the project root and kept out of git by `.gitignore`.
@@ -28,11 +28,11 @@ The map for this repository: the checks, where things live, where to start. Read
 - `law/engineering-law.md`: the loop, the guards, the map rule, the helpers rule; handed to every session as it starts.
 - `law/engineering-code.md`: the caps, the bans, the principles; handed to a session with its first code file.
 - `hooks/hooks.json`: which script runs on which event, every path under the plugin root.
-- `hooks/session-start.sh`: carries the law into the session in two parts (Claude Code keeps only a preview of a hook context over 10,000 characters), and the re-anchor after a compaction or a resume.
+- `hooks/session-start.sh`: carries the law into the session in two parts (Claude Code keeps only a preview of a hook context over 10,000 characters), the re-anchor after a compaction or a resume, and a line when `tools/setup.sh --check` finds the machine's setup incomplete.
 - `hooks/code-rules.sh`: carries the code rules in with the first code file read or edited.
 - `hooks/risk-zone.sh`: the first edit to a risk-zone file is pointed at: say what changes in 5 lines, ask first only what you judge critical.
-- `hooks/scope-check.sh`: an edit outside the scope of the `- [~]` lines in `.oneloop-todos/TODO.md`, or while none is in flight, or before the scope line and the explanation are visible in the turn, is pointed at: fix the task line or print what is missing, and go on.
-- `hooks/commit-check.sh`: a `git commit` with `.oneloop-todos/` missing from `.gitignore` or a task still in flight is pointed at: add the line or write the delivered time, then commit.
+- `hooks/scope-check.sh`: an edit outside the scope of the `- [~]` lines in `.oneloop-todos/TODO.md`, or while none is in flight, or before the scope line and the explanation are visible in the turn, is pointed at, in any folder (no repository: the session's folder is the project): fix the task line or print what is missing, and go on.
+- `hooks/commit-check.sh`: a `git commit` with `.oneloop-todos/` missing from `.gitignore` or a task still in flight is pointed at: add the line or write the delivered time, then commit. Its neighbour on every shell command, `hooks/shell-write-check.sh`, points at one that writes file content (a redirect, `tee`, `sed -i`, `perl -i`) or changes files with no task in flight: make the change with Edit or Write, or add the task line.
 - `hooks/edit-guard.sh`: an edit that adds a code-rule break (a ban, a name, a file kind, a cap, a new unlisted top-level folder) is pointed at with rule, line and fix; the line is fixed in the next edit, a technical exception stays on it as `law-exception:`.
 - `CHANGELOG.md`: one entry per version, newest first; the version is the top entry's, and the manifests carry the same one.
 

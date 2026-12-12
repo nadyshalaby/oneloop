@@ -1,7 +1,8 @@
 #!/bin/bash
-# Used by the code-rules hook, the edit guard and the risk-zone guard: the path as the project
-# knows it, what kind of file it names, by the law's own definitions (the code rules, production
-# code) and the law scout's globs (9.5), and where the project's map is.
+# Used by the code-rules hook, the edit guard, the risk-zone guard, the scope check and the
+# shell guard: the path as the project knows it, what kind of file it names, by the law's own
+# definitions (the code rules, production code) and the law scout's globs (9.5), where the
+# project's map is, and which folders are scratch, outside any project.
 # File-name globs look at the name alone and directory globs at the path, so a directory
 # that happens to be called `x.test.y` does not turn everything under it into a test file.
 
@@ -43,6 +44,17 @@ relative_path() {
   fi
   case "/$known/" in */../*) known=${1##*/} ;; esac
   printf '%s' "$known"
+}
+
+# scratch_path <absolute path>: yes when the path sits in a scratch folder kept outside any
+# project: /tmp, /var/folders and $TMPDIR (ONELOOP_SCRATCH, a colon-separated list, replaces
+# those), or Claude Code's own session store and plans under its config folder. A project that
+# lives in one is still a project: a caller judges a path under the project root before asking.
+scratch_path() {
+  cfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+  case "$1" in "$cfg"/projects/*|"$cfg"/plans/*) return 0 ;; esac
+  printf '%s\n' "${ONELOOP_SCRATCH:-/tmp:/private/tmp:/var/folders:/private/var/folders:${TMPDIR:-/tmp}}" | tr ':' '\n' \
+    | awk -v p="$1" '{ sub(/\/+$/, "") } length($0) && index(p, $0 "/") == 1 { found = 1 } END { exit !found }'
 }
 
 # map_file <dir>: the project map in <dir>: its CLAUDE.md, else its AGENTS.md, the name OpenCode

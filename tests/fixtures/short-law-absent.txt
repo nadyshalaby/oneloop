@@ -59,3 +59,6 @@ extend it in the same edit
 ~/.claude/rules/engineering-code.md
 /engineering-rules:
 install.sh
+# 18.0.0, the loop is never waived ("please strict the rule of using oneloop in all claude tasks ... it's unforgiven law"): the user's one-task waiver and the edits-only trigger are retired.
+may waive ceremony
+anything that edits runs the loop

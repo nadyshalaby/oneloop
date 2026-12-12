@@ -15,7 +15,7 @@
 # SubagentStop, a failed run StopFailure, a permission prompt or a question form Notification, a
 # `subagent` call SubagentStart), titled for OpenCode, and an event it cannot read is logged while
 # the watch goes on, and an event it did not ask for never reaches it; a session compacted through
-# the compaction hook has the re-anchor in its law and another session's has not; and a shell call's workdir is where the commit guard judges it. Needs node; without it the
+# the compaction hook has the re-anchor in its law and another session's has not; and a shell call's workdir is where the commit guard judges it; 18.0.0: a shell call that writes a file through a redirect gets the shell guard's pointer. Needs node; without it the
 # test says so and checks nothing.
 # Run: bash tests/opencode.test.sh
 # ONELOOP_OPENCODE_JS points the test at another copy of the entry, for a watched failure.
@@ -67,7 +67,8 @@ write_script() {
       messages: [{type: "user", text: "add a"}, {type: "assistant", content: [{type: "text", text: $shown}]},
         {type: "user", text: "and once more"}, {type: "assistant", content: [{type: "text", text: "Editing again."}]}]},
     {tool: "subagent", input: {agent: "oneloop:er-reader", description: "find the map", prompt: "Where is the map?"}},
-    {tool: "shell", input: {command: "git commit -m \"add b\"", workdir: $other}}
+    {tool: "shell", input: {command: "git commit -m \"add b\"", workdir: $other}},
+    {tool: "shell", input: {command: "echo 8 > src/a.js"}}
   ] | {calls: ., compactedSession: "ses_root",
     sessions: {
       ses_root: {messages: [{type: "user", text: "add a"}, {type: "assistant", content: [{type: "text", text: "## Done\nShipped the fix.\nMore."}]}]},
@@ -177,6 +178,7 @@ test_compaction_re_anchors() {
 
 test_shell_workdir() {
   assert_contains "a shell call's workdir is where the commit guard judges it" ".oneloop-todos/ is not in .gitignore" "$(printf '%s' "$OUT" | jq -r '.outputs[10]')"
+  assert_contains "a shell write gets the shell guard's pointer" "writes file content no guard sees (redirect src/a.js)" "$(printf '%s' "$OUT" | jq -r '.outputs[11]')"
 }
 
 if ! command -v node > /dev/null 2>&1; then

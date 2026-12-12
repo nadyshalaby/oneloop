@@ -2,9 +2,9 @@
 # Guard: every hook hooks/hooks.json runs is a script that exists in hooks/, every command
 # reaches it through the plugin root Claude Code expands (`${CLAUDE_PLUGIN_ROOT}/hooks/`), every
 # hook script that reads Claude Code's event input is wired to an event, the fragment sets no
-# status line (a plugin cannot; tools/setup-statusline.sh does), the one hook that reaches the
-# Bash tool is the commit check (it asks, never blocks; git safety itself binds through the
-# law), the prompt hook carries no matcher, because UserPromptSubmit takes none, and the loop's
+# status line (a plugin cannot; tools/setup-statusline.sh does), the hooks that reach the Bash
+# tool are the commit check and then the shell guard (both point, never block; git safety
+# itself binds through the law), the prompt hook carries no matcher, because UserPromptSubmit takes none, and the loop's
 # hooks sit where the law puts them (the law, in two parts, on every session start; the one-line reminder
 # alone on every prompt; the risk-zone prompt, the scope check, the code rules and the
 # code-rules warning on every edit; the code rules on every read; the risk-zone record after
@@ -61,9 +61,9 @@ test_no_status_line_in_the_fragment() {
   assert_eq "the fragment holds hooks and nothing else" "hooks" "$(jq -r 'keys | join(" ")' "$HOOKS_JSON")"
 }
 
-test_only_the_commit_check_reaches_bash() {
+test_only_the_commit_check_and_the_shell_guard_reach_bash() {
   assert_eq "the one matcher that reaches Bash is the literal Bash" "Bash" "$(bash_matchers "$HOOKS_JSON" | tr '\n' ' ' | sed 's/ $//')"
-  assert_eq "and it runs the commit check alone" "commit-check.sh " "$(scripts_on "$HOOKS_JSON" PreToolUse Bash)"
+  assert_eq "and it runs the commit check, then the shell guard" "commit-check.sh shell-write-check.sh " "$(scripts_on "$HOOKS_JSON" PreToolUse Bash)"
 }
 
 test_the_nine_events_are_wired() {
@@ -111,7 +111,7 @@ test_planted_breaches_are_named() {
   jq '.statusLine = {type: "command", command: "echo"}' "$HOOKS_JSON" > "$WORK/status.json"
   assert_eq "a planted status line is named" true "$(jq 'has("statusLine")' "$WORK/status.json")"
   jq '(.hooks.PreToolUse[] | select(.matcher == "Bash") | .hooks) += [{type: "command", command: "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/edit-guard.sh\""}]' "$HOOKS_JSON" > "$WORK/bash.json"
-  assert_eq "a planted second hook on Bash is named" "commit-check.sh edit-guard.sh " "$(scripts_on "$WORK/bash.json" PreToolUse Bash)"
+  assert_eq "a planted third hook on Bash is named" "commit-check.sh shell-write-check.sh edit-guard.sh " "$(scripts_on "$WORK/bash.json" PreToolUse Bash)"
   jq '.hooks.PostToolUse += [{matcher: "^Bash$", hooks: [{type: "command", command: "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/edit-guard.sh\""}]}]' "$HOOKS_JSON" > "$WORK/post-bash.json"
   assert_eq "a planted PostToolUse regex on Bash is named beside the one matcher" "Bash ^Bash$" "$(bash_matchers "$WORK/post-bash.json" | tr '\n' ' ' | sed 's/ $//')"
   jq '.hooks.UserPromptSubmit[0].hooks += [{type: "command", command: "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/advisor-cue.sh\""}]' "$HOOKS_JSON" > "$WORK/two-prompt.json"
@@ -122,7 +122,7 @@ test_every_wired_script_exists
 test_every_event_script_is_wired
 test_every_command_goes_through_the_plugin_root
 test_no_status_line_in_the_fragment
-test_only_the_commit_check_reaches_bash
+test_only_the_commit_check_and_the_shell_guard_reach_bash
 test_the_nine_events_are_wired
 test_the_loop_hooks_sit_where_the_law_says
 test_the_prompt_hook_carries_no_matcher

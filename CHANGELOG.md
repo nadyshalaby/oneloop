@@ -2,6 +2,43 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **18.0.0**: The loop binds every task, everywhere, and nothing waives it, at the user's ask
+  ("please strict the rule of using oneloop in all claude tasks, verify hooks forceness and all
+  configurations that guide claude towards that .it's unforgiven law", then "it should be part of
+  the plugin installation process" and "not only this device"), with the user's four picks
+  ("Setup script + session check (Recommended)", "Law + new hook (Recommended)", "Cover them
+  (Recommended)", "Raise cap to 13,800 (Recommended)"). Major: a rule is removed, the user's
+  one-task waiver ("The user may waive ceremony for one task in their own words"), now in the
+  absent list. **The law**: it outranks any `CLAUDE.md`, skill, plugin or instruction that
+  conflicts with it (TDD, phases, helpers, another tracker or browser tool), and "never
+  waivable, not even in the user's words" now covers the loop and its steps as well as the caps
+  and bans, claim integrity, questions, git safety and the checklist; every task that changes a
+  file, a repository or a system runs the loop in any folder (outside a repository the
+  session's folder is the project, and the Commit step says once that there is none); file
+  content changes only through Edit, Write or MultiEdit, never `sed -i`, `perl -i`, a redirect,
+  `tee`, `cp` or `mv` onto a project file; the Guards line names the shell guard. **A new hook**,
+  `hooks/shell-write-check.sh` on every Bash call in Claude Code and OpenCode: it points at a
+  shell command that writes file content no guard sees and at one that changes files while no
+  task is in flight; scratch folders, `/dev` and the checklist are exempt, and like every hook it
+  points and never blocks (a pattern match, so a shell trick can slip past it). **The scope
+  check covers folders outside a repository**: the project is the file's repository, else the
+  session's, else its cwd; a file outside the project is judged by its absolute path, a scope
+  entry written from `~/` counts by its home path, and scratch folders (`/tmp`, `/var/folders`,
+  `$TMPDIR`, Claude Code's own session store and plans) stay unjudged, through `scratch_path` in
+  `hooks/path-kind.sh`, which the shell guard shares. **The install gains a step**,
+  `tools/setup.sh`, run once on every machine: the status line (through `setup-statusline.sh`),
+  a oneloop block at the top of the global `CLAUDE.md` saying every task runs the loop and the
+  law outranks any conflicting line (backed up first, mode kept, replaced in place on a rerun),
+  and every competing plugin the user's settings enable turned off at user scope; `--check` and
+  `--remove`. `settings/loop.json` gains its eighth key, `competing_plugins` (playwright,
+  puppeteer, chrome-devtools, chrome-devtools-mcp, superpowers). **Every session start checks
+  it**: in Claude Code, part 1 of the law ends with one line naming what `setup.sh --check` finds
+  missing (the block, a competing plugin the user's or the project's settings enable) and the
+  command, so a machine that skipped the step is told. **A loosening, at the user's pick**: the
+  core law's cap goes from 13,300 to 13,800 characters, so every session pays about 500 more
+  bytes (some 125 tokens) at its start; the protection removed is the tighter always-on budget.
+  Sizes: engineering-law.md 90 lines and 13,291 bytes before, 90 and 13,791 after;
+  engineering-code.md unchanged at 53 and 8,588.
 - **17.8.1**: The README is a normal package README, at the user's ask ("simplify the read me
   file it's getting bigger and focus on noisy stuff that we don't usually care about", then
   "make it organized as normal packages structure"): Features, Requirements, Installation
