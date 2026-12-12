@@ -17,7 +17,7 @@ LAW="${LAW_MD:-$ROOT/law/engineering-law.md}"
 # The commands the user types, each `/oneloop:<name>`, space-separated.
 COMMANDS="audit brainstorm design-spec release-notes triage"
 # Skills that ship beside the law and trigger on their own description.
-STANDALONE="explain update-rules status-report start browser"
+STANDALONE="explain update-rules status-report start browser human-message"
 LINE_CAP=500
 TICK=$(printf '\140')
 
@@ -108,7 +108,7 @@ test_planted_breaches_are_named() {
   assert_contains "a standalone skill with model invocation off is named" "explain: model invocation is disabled" "$defects"
   assert_contains "a skill over the cap is named" "status-report: 505 lines" "$defects"
   printf '%s\n' "Typed commands: ${TICK}/oneloop:brainstorm${TICK}, ${TICK}:audit${TICK}, ${TICK}:status-report${TICK}." > "$WORK/law.md"
-  assert_eq "the commands a law does not name are named" "browser design-spec explain release-notes start triage update-rules " "$(unnamed_in_law "$WORK/law.md" | tr '\n' ' ')"
+  assert_eq "the commands a law does not name are named" "browser design-spec explain human-message release-notes start triage update-rules " "$(unnamed_in_law "$WORK/law.md" | tr '\n' ' ')"
 }
 
 test_every_skill_directory_is_listed

@@ -2,6 +2,33 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **17.8.0**: Every word Claude writes reads as the user typed it, at the user's ask ("take the
+  human message global skill and incorporate it into the plugin and then make sure that all of
+  claude, oneloop, and everything literally use it when phrasing any words or conversation
+  during the sessions. make sure it's a global law by the plug-in"). The user's own skill moves
+  into the plugin as `oneloop:human-message`, a standalone skill (read the thread, match its
+  casing and length, the point first, plain text, no openers, closers, softeners or stock
+  transitions, never sent without the user's OK); its quotes from the user's real chats are
+  swapped for made-up lines with the same sound, since this repository is public, at the user's
+  pick ("Swap for made-up lines (Recommended)"). **The law**: 1.7 gains the Voice line, which
+  binds every word, to the user or for anyone, with no markdown, lists, bold, headers or dashes
+  in chat, at the user's pick ("Literally everything"); code, paths, output and the law's and
+  the commands' fixed formats (the scope line, the progress line, the fenced pseudocode, the
+  pick-lists, the checklist lines, the status report, triage and release-notes layouts) keep
+  their shape. The task-naming line of 1.4 folds into it, and 1.4's "never a numbered list in
+  chat" goes, since the Voice line bans lists in chat and every question already goes through
+  `AskUserQuestion`. 5.3 becomes the Voice line's long form: the human voice and the B2 rules
+  in one page, its "lists and tables over walls of text" turned into short lines with never a
+  list or a table in chat; 1.7's long form points at it. The per-prompt reminder ends
+  "· write as the user types", 27 bytes more on every prompt. **What it costs**, the loosening
+  at the user's pick ("Raise cap to 13,300 (Recommended)"): the core law's character cap goes
+  from 13,000 to 13,300 and the law from 90 lines and 12,994 bytes to 90 and 13,291, so every
+  session reads 297 more bytes; the code rules stay at 53 lines and 8,588. Both session-start
+  parts stay under the preview limit (7,421 and 6,514 characters). Tests: the pins gain six
+  voice lines, `tests/commands.test.sh` lists `human-message` as a standalone skill, the size
+  test's cap is 13,300 and the reminder's test expects the fifth rule; no new test file. The
+  user's copy at `~/.claude/skills/human-message` is deleted once this version is installed and
+  checked live, at the user's pick ("Delete it after release (Recommended)").
 - **17.7.1**: The release steps' OpenCode check names the commit it waits for, at the user's ask
   ("fix the plugin check note in update-rules"). Step 10 said `opencode plugin list` and
   `opencode plugin check` "must show the new commit current", but right after the update the

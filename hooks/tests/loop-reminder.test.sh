@@ -9,7 +9,7 @@
 . "$(dirname "${BASH_SOURCE[0]}")/../../tests/harness.sh"
 here=$(dirname "${BASH_SOURCE[0]}")
 SCRIPT="${LOOP_REMINDER_SH:-$here/../loop-reminder.sh}"
-LINE='one loop · auto-pilot: a guard points, you fix · proof required · ask only a clarification or a critical logic change'
+LINE='one loop · auto-pilot: a guard points, you fix · proof required · ask only a clarification or a critical logic change · write as the user types'
 
 # run_event <event>: what the hook prints for that event.
 run_event() {
@@ -20,7 +20,7 @@ test_exactly_one_line_per_prompt() {
   out=$(run_event UserPromptSubmit)
   assert_eq "the reminder is the law's line, byte for byte" "$LINE" "$out"
   assert_eq "and exactly one line" "1" "$(run_event UserPromptSubmit | wc -l | tr -d ' ')"
-  assert_eq "three separators, so four rules" "3" "$(printf '%s' "$out" | grep -oF '·' | wc -l | tr -d ' ')"
+  assert_eq "four separators, so five rules" "4" "$(printf '%s' "$out" | grep -oF '·' | wc -l | tr -d ' ')"
 }
 
 test_nothing_else_prints() {

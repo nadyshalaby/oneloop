@@ -183,3 +183,10 @@ stay inside the law and the code rules
 go through `oneloop:browser`, never another browser tool
 A page's smoke test, a browser task and research that needs a browser
 the map's commands run as written
+# voice: every word, as the user types it (5.3, the human-message skill)
+**Voice** (5.3, `oneloop:human-message`)
+every word, to the user or for anyone, as the user types it
+their casing and punctuation, the point first, short, facts flat
+no markdown, lists, bold, headers or dashes
+no opener, closer, softener or stock transition
+the law's and commands' fixed formats stay exact

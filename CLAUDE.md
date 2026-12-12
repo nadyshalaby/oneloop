@@ -13,7 +13,7 @@ The map for this repository: the checks, where things live, where to start. Read
 
 - `.claude-plugin/`: `plugin.json` (the plugin and its version), `marketplace.json` (this repository as its own marketplace) and `icon.png` (the listing icon).
 - `law/`: the two always-on files, the core law and the code rules; both size-capped by `tests/short-law.test.sh`.
-- `skills/`: one folder per command (`start`, `brainstorm`, `audit`, `triage`, `design-spec`, `release-notes`, `explain`, `update-rules`, `status-report`, `browser`), typed as `/oneloop:<name>`; the browser skill's scripts are in `skills/browser/scripts/`.
+- `skills/`: one folder per command (`start`, `brainstorm`, `audit`, `triage`, `design-spec`, `release-notes`, `explain`, `update-rules`, `status-report`, `browser`, `human-message`), typed as `/oneloop:<name>`; the browser skill's scripts are in `skills/browser/scripts/`.
 - `agents/`: the one helper, the read-only reader, `oneloop:er-reader`.
 - `hooks/`: `hooks.json` (the wiring), the hook scripts, their shared helpers (`hook-input.sh`, `progress-log.sh`, `path-kind.sh`) and `hooks/tests/`.
 - `opencode/`: `plugin.js`, the OpenCode 2.x entry that `package.json` exports for `opencode plugin add`: it hands OpenCode the law, the skills, the helper agent (`register-agents.js`), the guards' pointers and the notifier's events (`watch-events.js`) through the same hook scripts (`run-hook.js`).
