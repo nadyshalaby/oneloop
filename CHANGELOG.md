@@ -2,6 +2,12 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **18.0.1**: The always-on long forms name the law's real loader, a side find of 18.0.0 the
+  user asked to fix ("then proceed with side finds"): eight pages under
+  `references/01-always-on-law/` (1.2, 1.4, 1.5, 1.7, 1.8, 1.9, 1.10, 1.11) said the
+  user-global `CLAUDE.md` loads `law/engineering-law.md` into every session, a leftover of the
+  installer era; they now say the session-start hook hands it to every session. Wording only;
+  law files unchanged: engineering-law.md 13,791 bytes, engineering-code.md 8,588.
 - **18.0.0**: The loop binds every task, everywhere, and nothing waives it, at the user's ask
   ("please strict the rule of using oneloop in all claude tasks, verify hooks forceness and all
   configurations that guide claude towards that .it's unforgiven law", then "it should be part of
