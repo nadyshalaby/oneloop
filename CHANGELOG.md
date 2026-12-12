@@ -2,6 +2,18 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **17.8.1**: The README is a normal package README, at the user's ask ("simplify the read me
+  file it's getting bigger and focus on noisy stuff that we don't usually care about", then
+  "make it organized as normal packages structure"): Features, Requirements, Installation
+  (Claude Code and OpenCode), Usage with the commands, Configuration, How it works with the
+  hooks, Project structure, Development, Changelog and License, from 346 lines and 29,531 bytes
+  to 178 and 7,310. Gone: each hook's edge cases, the browser's internals, the checklist's
+  mechanics, OpenCode's first-run quirks, the installer-era note and the law's byte and page
+  counts, which went stale with every release; the law, the skills, the references and this
+  file still hold all of it. Two wrong facts fixed on the way, since the rewrite carried them:
+  the repository is public on GitHub, not private (so the collaborator note is gone), and the
+  reference page count, given as both 72 and 73, is no longer stated. Docs only; law files
+  unchanged: engineering-law.md 13291 bytes, engineering-code.md 8588.
 - **17.8.0**: Every word Claude writes reads as the user typed it, at the user's ask ("take the
   human message global skill and incorporate it into the plugin and then make sure that all of
   claude, oneloop, and everything literally use it when phrasing any words or conversation
