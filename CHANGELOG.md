@@ -2,6 +2,23 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **18.1.0**: A new skill, `oneloop:user-journeys`, at the user's ask ("convert the way you
+  identified the users journeys and app flows with visuals into a skill that generate the same
+  artifact design with the same level of details backed with screenshots carousel", for a reader
+  who "might be a business owner", and "it should work on each journey without hallucination or
+  drifting"). It works on a project, a module or one feature: it asks what only the user knows,
+  lists every screen, role, way in, action, message and timer from the code, walks each journey in
+  the real app through the browser skill, and builds one page: what the business is, its story
+  told with named people, who uses it, the funnels screen by screen, a map, what to decide first,
+  then every journey with its steps, a carousel of pictures with the next press ringed, the other
+  ways it can go, and its problems, risks and suggestions, each with a recommendation. **What keeps
+  it true**: the walk saves every word that was on screen, and `build.mjs` builds nothing while a
+  quote was never on a screen, a picture or a place in the code is missing, a screen is in no
+  journey and has no reason, one of eight situations is unanswered, or a text is a fragment or
+  holds an unexplained technical word. Tried on two journeys of a real app and on a made-up page of
+  14, right to left; 14 planted mistakes were all named. The law's command list names it, and
+  `/oneloop:start` there now reads "(the loop, typed)" to make the room; nothing is loosened.
+  engineering-law.md 13,791 bytes to 13,800, at its cap; engineering-code.md unchanged at 8,588.
 - **18.0.1**: The always-on long forms name the law's real loader, a side find of 18.0.0 the
   user asked to fix ("then proceed with side finds"): eight pages under
   `references/01-always-on-law/` (1.2, 1.4, 1.5, 1.7, 1.8, 1.9, 1.10, 1.11) said the

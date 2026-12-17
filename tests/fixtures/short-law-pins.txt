@@ -178,7 +178,8 @@ debug artifacts
 `settings/loop.json`
 under the harness root named above
 # commands
-`/oneloop:start` (the loop on a typed task)
+`/oneloop:start` (the loop, typed)
+`:user-journeys`
 A plain request is the loop
 # code first leads the loop, never TDD
 **Code first, always, never TDD:** ship efficient software fast, working code proven by a real run

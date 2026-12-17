@@ -87,4 +87,4 @@ Independent tool calls go in one message; never re-derive what this session prov
 
 ## Where the details are
 
-2.1 code quality, 2.2 file placement, 2.4 hexagonal architecture, 3.1-3.4 the catalogs, 9.5 the edit guard's scanner, 14.1 anti-patterns, 15.x the design law, 16.3 the codebase audit. Commands: `/oneloop:start` (the loop on a typed task), `:brainstorm`, `:audit`, `:triage`, `:design-spec`, `:release-notes`, `:status-report`, `:update-rules`; `oneloop:explain` when asked how code works. A plain request is the loop.
+2.1 code quality, 2.2 file placement, 2.4 hexagonal architecture, 3.1-3.4 the catalogs, 9.5 the edit guard's scanner, 14.1 anti-patterns, 15.x the design law, 16.3 the codebase audit. Commands: `/oneloop:start` (the loop, typed), `:brainstorm`, `:audit`, `:triage`, `:design-spec`, `:release-notes`, `:status-report`, `:update-rules`, `:user-journeys`; `oneloop:explain` when asked how code works. A plain request is the loop.

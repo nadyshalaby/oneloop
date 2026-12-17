@@ -19,13 +19,15 @@ touches money, auth or data loss.
   for other people.
 - **A real-Chrome browser skill** for smoke tests and anything that needs a browser, with your
   logins kept between sessions.
+- **A user journeys page** anyone can follow: it walks the real app and tells every path as a
+  story with screenshots, problems, risks and recommendations.
 - **A status line** with folder, branch, model, context and plan usage.
 
 ## Requirements
 
 - Claude Code 2.1 or later, or OpenCode 2.x
 - bash 3.2 or later, `jq`, `git`
-- For the browser skill: macOS, Google Chrome and Node.js
+- For the browser and user journeys skills: macOS, Google Chrome and Node.js
 
 ## Installation
 
@@ -96,6 +98,7 @@ These skills also trigger on their own:
 | `oneloop:explain` | you ask how code works, and on every change at the Scope step |
 | `oneloop:browser` | a page smoke test, a browser task, research behind a login |
 | `oneloop:human-message` | you ask to draft or reply to a message for someone |
+| `oneloop:user-journeys` | you ask for user journeys, flows, funnels or a screenshot tour of a project, a module or a feature |
 
 ## Configuration
 
