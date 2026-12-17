@@ -1,6 +1,8 @@
 ---
 name: user-journeys
-description: "Walks every user journey of a project, a module or one feature in the real running app and builds one shareable page: the business told as a story, who uses it, the funnels screen by screen, a clickable map, then each journey with its steps, a carousel of screenshots with the next press ringed in yellow, every other way it can go, and all problems, risks, suggestions and recommendations, written so a business owner with no technical background can picture it and decide. Use it whenever the user asks for user journeys, user flows, app flows, funnels, a walkthrough or tour of the app with screenshots, how clients move through the system, which screens people go through, or a UX/UI review page to share; also to refresh such a page after the app changed."
+description: "Walks every user journey of a project, a module or one feature in the real app and builds one shareable page: the business told as a story, who uses it, the funnels screen by screen, a map, then each journey with its steps, a carousel of screenshots with the next press ringed, every other way it can go, and all problems, risks, suggestions and recommendations, written so a business owner with no technical background can picture it and decide. When there is no UI yet, or a screen is missing, it draws well-styled sketch screens from the plan and walks those, marked as sketches. Use it whenever the user asks for user journeys, user flows, app flows, funnels, wireframes or mockups of a flow, a walkthrough or tour of the app with screenshots, how clients move through the system, which screens people go through, or a UX/UI review page to share; also to refresh such a page after the app changed."
+compatibility: "Needs a shell, file reading and writing, picture viewing, Node.js and Chrome. On a Mac it uses the browser skill beside it; anywhere else, Playwright. Made for Claude Code, OpenCode, Codex, Gemini CLI and Copilot CLI: references/tools.md has the name of every tool in each."
+allowed-tools: Read Glob Grep Skill AskUserQuestion TaskCreate TaskUpdate TaskList
 ---
 
 # User journeys
@@ -14,6 +16,23 @@ Two things ruin such a page, so the work is built around them. A sentence that i
 (written from a guess, from the spec, or from memory of another journey), and a sentence that is
 true but **only clear to the person who wrote it**. Scripts catch much of both; you catch the rest.
 
+## The tools it uses
+
+| The job | In Claude Code |
+|---|---|
+| run the scripts, count the screens | `Bash` |
+| read the code, the plan and the evidence; look at every picture | `Read` |
+| write walks, sketches and sources; fix them | `Write`, `Edit` |
+| search for the inventory | `Glob`, `Grep`, or `Bash` |
+| ask the user, once | `AskUserQuestion` |
+| keep the list of journeys | `TaskCreate`, `TaskUpdate`, `TaskList` |
+| walk the app and check the page | `Skill` with `oneloop:browser` |
+| publish the page | the artifact tools, when the session has them |
+
+Running somewhere else (OpenCode, Codex, Gemini CLI, Copilot CLI or another)? Read
+`references/tools.md` first: it has each of these by its name there, what to do when one is missing,
+and how to walk without the browser skill. Below, a tool is called by its Claude Code name.
+
 ## What it makes
 
 ```
@@ -25,16 +44,19 @@ docs/user-journeys/                the folder, unless the project keeps docs els
   source/journeys/<id>.json        one file per journey
   source/evidence/<id>.json        what was on screen at each picture, written by the walk
   source/walks/<id>.mjs            the walk itself, so the page can be refreshed later
+  source/sketch/<screen>.html      a drawn screen, only for what isn't built yet
 ```
 
 `references/data.md` has every field of those files, with an example. `references/writing.md` has
-how to write them, with before and after. Read both before writing the first journey.
+how to write them, with before and after. Read both before writing the first journey, and
+`references/sketching.md` before drawing the first screen.
 
 Scripts, in `scripts/` beside this file (`S` below is that folder's full path):
 
 | Script | What it does |
 |---|---|
-| `walk-kit.mjs` | imported by each walk: takes the pictures, draws the ring, saves the evidence |
+| `walk-kit.mjs` | imported by each walk: takes the pictures, draws the ring, stamps sketches, saves the evidence |
+| `run-walk.mjs <walk>` | runs a walk with Playwright, where the browser skill can't run |
 | `build.mjs <folder>` | checks the sources against the evidence, the code and the writing rules, then builds `index.html`; with any problem it lists them and builds nothing |
 | `page-check.mjs` | opens the built page in the browser at three sizes and tries everything on it |
 
@@ -55,8 +77,10 @@ answer. Usually these, recommended option first:
 - **Which language** the page is in, when the product has more than one.
 - **Which copy of the app to walk**, when there is more than one, and which sign-ins to use.
 
-If the app is half built, also ask whether to wait. Do not ask about anything the code settles.
-Write the answers in `overview.json` under `interview`, so a refresh does not ask again.
+Then see what there is to walk: the app runs, some screens are missing, or there is no UI at all.
+Missing screens are sketched (step 4), so the page can be made at any stage; don't ask whether to
+wait. With no UI, add what the sketches depend on: the brand or a look the user likes, and anything
+in the plan that is open and changes the flow. Do not ask about anything the code settles. Write the answers in `overview.json` under `interview`, so a refresh does not ask again.
 
 ### 2. Make the inventory before naming any journey
 
@@ -72,6 +96,9 @@ problems are. So list what exists first, from the code, each with its `file:line
 
 `build.mjs` refuses the page while an item is in no journey and has no reason for being left out,
 or while the count differs from the list. That is what "covers everything" means here.
+
+With no code, the list comes from the plan, each item with its `file:line` in the plan, and the
+screens counted are the ones the plan needs.
 
 ### 3. Name the journeys and put them in order
 
@@ -117,6 +144,12 @@ and run it with `node "$B/browse.mjs" run <walk>`. Press what a person would pre
 the button. Never jump to an address a person could not reach by pressing; when a screen can only
 be reached by its address, that is a finding.
 
+**Sketch what isn't built.** A screen the plan asks for and the app doesn't have is drawn as a page
+in `source/sketch/`, by `references/sketching.md`: the project's own look, real content, linked to
+the next screen. The walk opens it with `sketch('pay.html')` and presses through it like the app.
+Its pictures get a stamp, and each sketched step says in `basis` whether the plan says so or you made
+it up. Never sketch a screen that exists.
+
 **Look at every picture** with Read before writing about it. Check that the ring is on the right
 thing, that nothing is cut off or still loading, and note what looks wrong: that is half the value.
 
@@ -157,8 +190,9 @@ Each says what happens **now**, why it **matters** to the client or the business
 effective one, and name what it costs or gives up. Mark with `first` the few that should be decided
 before the rest, ten at most on the whole page, most harmful first.
 
-Each also carries its `proof`: `seen:<picture>`, `code:<file>:<line>`, or `unchecked:<why>`. The
-page shows that to the reader in words ("Seen in the app", "Read in the code", "Not checked"). A
+Each also carries its `proof`: `seen:<picture>`, `code:<file>:<line>`, `plan:<file>:<line>`,
+`assumed:<why>` or `unchecked:<why>`. The page shows that to the reader in words ("Seen in the app",
+"Read in the code", "The plan says this", "I made this up", "Not checked"). A sketch is never `seen`. A
 security hole or lost money goes to the user at once, not only on the page. Nothing is fixed here.
 
 ### 6. Write the start last
@@ -166,7 +200,8 @@ security hole or lost money goes to the user at once, not only on the page. Noth
 The start is what most readers will read, and it can only be honest once the journeys are done. It
 goes from far to near, and assumes nothing:
 
-1. **What this is**: the business in three or four sentences, for someone hearing of it today.
+1. **What this is**: the business in three or four sentences, for someone hearing of it today. When
+   nothing is built, it says "will" and not "does".
 2. **The story**: five to eight chapters following named people through the main path, in the order
    it happens, each with the picture of its most telling screen.
 3. **Who uses it**: each kind of person, what they come for, what they can and cannot do.
@@ -197,17 +232,18 @@ Before publishing, make sure the pictures show sample or test data. If they show
 money or anything private, stop and ask the user first, even for a private page.
 
 Tell the user in a few lines: what it covers, how many journeys work, what to decide first, what
-could not be checked, and the link.
+could not be checked, what is only a sketch and what you made up for it, and the link.
 
 ## Refreshing after the app changed
 
 Compare the inventory with the code again: new items need a journey, gone ones are removed. Run
 every walk again; one that fails shows where the app changed. Read the evidence that differs,
-rewrite only those journeys, then the start. Journey ids stay the same, since the reader's notes are
-saved under them.
+rewrite only those journeys, then the start. A sketched screen that is built by now is walked for
+real. Journey ids stay the same, since the reader's notes are saved under them.
 
 ## When it cannot be walked
 
+- **There is no UI, or a screen is missing**: sketch it (step 4).
 - **The app does not start**: fix nothing; say what is missing and ask for a copy that runs. A page
   made only from code is the last resort and only on the user's word: every step then carries
   `unseen` with the reason, and the page says so at the top.

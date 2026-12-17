@@ -38,6 +38,10 @@ sentences. Nothing is only a label.
 - Put the exact words from the screen in quotation marks, and nothing else. The build looks for
   every quote in what was on screen during that journey's walk, so a quote from memory stops it.
 - "Today" and "now" are for what the app does. What the plan or the spec wants is "the plan says".
+- A step on a sketched screen is told like any other ("Rana chooses a time"), because the stamp and
+  the line under the picture say it isn't built. Never write that it works, or that you saw it.
+- An `assumed:` reason is the choice and its why, whole: "The plan does not say how people pay. I
+  drew paying by card when ordering, because a loaf that is paid for is nearly always collected."
 - If you did not see it, say so: "I could not check this, because there is no test payment".
 - No number you did not count. No "most clients", "usually" or "users love", unless it was measured,
   and then say where the number comes from.

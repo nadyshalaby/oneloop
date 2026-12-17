@@ -1,6 +1,6 @@
 // What the build checks the sources against.
 
-export const STATES = Object.freeze(['ok', 'gap', 'bad', 'unseen']);
+export const STATES = Object.freeze(['ok', 'gap', 'bad', 'planned', 'unseen']);
 export const FINDING_KINDS = Object.freeze(['problem', 'risk', 'suggestion']);
 export const SIZES = Object.freeze(['small', 'medium', 'large']);
 export const INVENTORY_KINDS = Object.freeze(['screen', 'person', 'way in', 'action', 'message', 'timer', 'state']);
@@ -14,6 +14,7 @@ export const STORY_SENTENCES = 3;
 export const FEWEST_WORDS = 7; // under this a text is a label, not a sentence
 
 export const UNCHECKED = 'unchecked:';
+export const ASSUMED = 'assumed:'; // made up by whoever drew the sketch, and listed on the page
 
 // Words a business owner would stop at. One of them passes when `words` explains it, or inside a quote.
 export const TECHNICAL_WORDS = Object.freeze([

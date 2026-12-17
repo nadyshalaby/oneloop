@@ -5,7 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkSource, columnsOf } from './check-source.mjs';
-import { UNCHECKED } from './journeys.constants.mjs';
+import { ASSUMED, UNCHECKED } from './journeys.constants.mjs';
 import { readSource } from './read-source.mjs';
 
 const ASSETS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets');
@@ -14,11 +14,21 @@ const LISTED = 60; // problems printed at once
 const escapeHtml = (text) => text.replace(/[&<>"]/g, (letter) => `&#${letter.charCodeAt(0)};`);
 const usedShots = (journey) => [...journey.steps, ...(journey.other ?? [])].filter((part) => part.shot).map((part) => `${journey.id}-${part.shot}`);
 
+const asSentence = (why) => why.charAt(0).toUpperCase() + why.slice(1);
+
+// What the sketches show that no plan says, so the reader can say yes or no to it.
+function whatWasMadeUp(journey) {
+  const steps = journey.steps.map((step) => ({ what: step.title, from: step.basis }));
+  const others = (journey.other ?? []).map((other) => ({ what: other.when, from: other.proof }));
+  const findings = (journey.findings ?? []).map((finding) => ({ what: finding.title, from: finding.proof }));
+  return [...steps, ...others, ...findings].filter(({ from }) => from?.startsWith(ASSUMED)).map(({ what, from }) => ({ journey: journey.id, what, why: asSentence(from.slice(ASSUMED.length).trim()) }));
+}
+
 function whatWasNotChecked(journey) {
   const reasons = [...Object.values(journey.situations), ...(journey.findings ?? []).map((finding) => finding.proof), ...(journey.other ?? []).map((other) => other.proof)];
   const said = reasons.filter((reason) => typeof reason === 'string' && reason.startsWith(UNCHECKED)).map((reason) => reason.slice(UNCHECKED.length).trim());
   const unseen = journey.steps.filter((step) => step.unseen).map((step) => `${step.title}: ${step.unseen}`);
-  return [...new Set([...said, ...unseen])].map((why) => ({ journey: journey.id, why: why.charAt(0).toUpperCase() + why.slice(1) }));
+  return [...new Set([...said, ...unseen])].map((why) => ({ journey: journey.id, why: asSentence(why) }));
 }
 
 function labelProblems(overview, defaults) {
@@ -30,7 +40,7 @@ function contentOf(source, labels) {
   const { overview, inventory } = source;
   const journeys = Object.fromEntries(source.journeys);
   const used = new Set(Object.values(journeys).flatMap(usedShots));
-  const pictures = [...source.evidence].flatMap(([id, evidence]) => evidence.pictures.map(({ name, address, width, height }) => [`${id}-${name}`, { address, width, height }]));
+  const pictures = [...source.evidence].flatMap(([id, evidence]) => evidence.pictures.map(({ name, address, width, height, sketch }) => [`${id}-${name}`, { address, width, height, sketch }]));
   return {
     title: overview.title, product: overview.product, story: overview.story, people: overview.people, funnels: overview.funnels, groups: overview.groups, words: overview.words,
     map: { columns: columnsOf(overview), links: overview.map?.links ?? [] },
@@ -38,6 +48,7 @@ function contentOf(source, labels) {
     pictures: Object.fromEntries(pictures.filter(([name]) => used.has(name))),
     items: inventory.items,
     unchecked: Object.values(journeys).flatMap(whatWasNotChecked),
+    madeUp: Object.values(journeys).flatMap(whatWasMadeUp),
   };
 }
 

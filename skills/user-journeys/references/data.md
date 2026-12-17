@@ -76,16 +76,19 @@ the reader's saved notes.
 | Field | Notes |
 |---|---|
 | `short` | the name on the map, 21 letters at most |
-| `state` | `ok` works from start to finish; `gap` works, with something missing; `bad` says something that does not happen, or is broken; `unseen` could not be walked |
+| `state` | `ok` works from start to finish; `gap` works, with something missing; `bad` says something that does not happen, or is broken; `planned` is not built, every picture is a sketch; `unseen` could not be walked |
 | `by`, `app` | who does this step; `app: true` fills the box, for what happens by itself |
 | `shot` | the name given to `snap`; a step has a `shot` or an `unseen` reason, never neither |
-| `proof` | `seen:<shot>`, `code:<path from the project root>:<line>`, or `unchecked:<why>` |
+| `basis` | only on a step whose picture is a sketch, and always there: `plan:<path from the project root>:<line>`, `code:<path>:<line>`, or `assumed:<what you chose and why>` |
+| `proof` | `seen:<shot>` (never a sketch), `code:<path from the project root>:<line>`, `plan:<path>:<line>`, `assumed:<why>`, or `unchecked:<why>` |
 | `situations` | all eight keys; a number is the entry in `other`, counted from 1; text is why it cannot happen; `unchecked:` goes on the page |
 | `kind` | `problem`, `risk` or `suggestion` |
 | `first` | optional place in "What to decide first", 1 is the first one |
 | `size` | optional: `small`, `medium` or `large` |
 
-`bad` needs at least one `problem`; `ok` has none; `gap` has at least one finding.
+`bad` needs at least one `problem`; `ok` has none; `gap` has at least one finding. A journey with
+real and sketched steps is `gap` or `bad`. Every `assumed:` goes on the page, in the list of what was
+made up.
 
 ## `source/inventory.json`
 
@@ -101,7 +104,8 @@ the reader's saved notes.
 ```
 
 `root` is the project's root, seen from the `docs/user-journeys` folder. `kind` is one of `screen`,
-`person`, `way in`, `action`, `message`, `timer`, `state`. At least `screen` has a count.
+`person`, `way in`, `action`, `message`, `timer`, `state`. At least `screen` has a count. When nothing
+is built, `source` is the line of the plan that asks for it, and `how` says how you counted them.
 
 ## `source/overview.json`
 
@@ -158,3 +162,4 @@ the reader's saved notes.
 
 Written by the walk, never by hand (unless the product has no browser): for each picture its name,
 address, the name of what was pressed, the size, and all the words on the screen, secrets masked.
+`sketch: true` is on the pictures of a drawn screen.

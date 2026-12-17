@@ -1,9 +1,9 @@
 // Everything that must hold before the page is built: nothing left out, nothing said that was not
 // seen, every link leads somewhere. Each check returns lines that say what is wrong and where.
-import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { checkBasis, checkFilePlace, checkProof, checkSketchState } from './check-proof.mjs';
 import { linksIn, quotesNotSeen, sentenceProblems, sentencesIn, writingProblems } from './check-writing.mjs';
-import { FINDING_KINDS, FIRST_DECISIONS, INVENTORY_KINDS, LINK_LABEL_LETTERS, MAP_COLUMNS, SHORT_NAME_LETTERS, SITUATIONS, SIZES, STATES, STORY_SENTENCES, UNCHECKED } from './journeys.constants.mjs';
+import { FINDING_KINDS, FIRST_DECISIONS, INVENTORY_KINDS, LINK_LABEL_LETTERS, MAP_COLUMNS, SHORT_NAME_LETTERS, SITUATIONS, SIZES, STATES, STORY_SENTENCES } from './journeys.constants.mjs';
 
 const ID = /^[a-z][a-z0-9-]*$/;
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
@@ -13,21 +13,6 @@ const at = (where, lines) => lines.map((line) => `${where}: ${line}`);
 const groupedIds = (source) => (source.overview?.groups ?? []).flatMap((group) => group.journeys ?? []);
 export const columnsOf = (overview) => overview.map?.columns ?? overview.groups ?? [];
 const wordsOf = (source) => source.overview?.words ?? [];
-
-function checkCodePlace(place, root) {
-  const [, file, line] = /^(.+):(\d+)$/.exec(place ?? '') ?? [];
-  if (!file) return [`"${place}" is not a place in the code, which is written file:line`];
-  const full = path.join(root, file);
-  if (!existsSync(full)) return [`${file} does not exist`];
-  return Number(line) <= readFileSync(full, 'utf8').split('\n').length ? [] : [`${file} has no line ${line}`];
-}
-
-function checkProof(proof, { names, root }) {
-  if (!isText(proof)) return ['proof is missing: seen:<picture>, code:<file>:<line> or unchecked:<why>'];
-  if (proof.startsWith('seen:')) return names.has(proof.slice('seen:'.length)) ? [] : [`no picture is called "${proof.slice('seen:'.length)}"`];
-  if (proof.startsWith('code:')) return checkCodePlace(proof.slice('code:'.length), root);
-  return proof.startsWith(UNCHECKED) && proof.length > UNCHECKED.length ? [] : [`proof "${proof}" is none of seen:, code: and unchecked:`];
-}
 
 const checkShot = (shot, context) => (context.names.has(shot) && context.shots.has(`${context.id}-${shot}.jpg`) ? [] : [`picture "${shot}" was not taken in this journey's walk`]);
 
@@ -41,7 +26,7 @@ function checkStep(step, context) {
   const lacks = missing(step, ['by', 'title', 'text']);
   if (lacks.length) return lacks;
   if (!isText(step.shot) && !isText(step.unseen)) return ['has no picture and no reason (unseen)'];
-  return [...checkSaid(step.text, context), ...(step.shot ? checkShot(step.shot, context) : [])];
+  return [...checkSaid(step.text, context), ...(step.shot ? checkShot(step.shot, context) : []), ...checkBasis(step, context)];
 }
 
 function checkOther(other, context) {
@@ -85,7 +70,7 @@ function checkJourney(id, source, root) {
   const journey = source.journeys.get(id);
   if (!journey) return [];
   const pictures = source.evidence.get(id)?.pictures ?? [];
-  const context = { id, root, steps: journey.steps ?? [], shots: source.shots, words: wordsOf(source), names: new Set(pictures.map((picture) => picture.name)), screens: pictures.map((picture) => picture.text) };
+  const context = { id, root, steps: journey.steps ?? [], shots: source.shots, words: wordsOf(source), names: new Set(pictures.map((picture) => picture.name)), sketched: new Set(pictures.filter((picture) => picture.sketch).map((picture) => picture.name)), screens: pictures.map((picture) => picture.text) };
   const lacks = missing(journey, ['name', 'short', 'who', 'want', 'end', 'story']);
   if (lacks.length) return lacks;
   return [
@@ -100,6 +85,7 @@ function checkJourney(id, source, root) {
     ...(journey.questions ?? []).flatMap((question, i) => at(`question ${i + 1}`, [...missing(question, ['ask', 'why']), ...writingProblems(`${question.ask} ${question.why}`, context.words)])),
     ...checkSituations(journey),
     ...checkState(journey),
+    ...checkSketchState({ ...journey, steps: context.steps }, context),
   ];
 }
 
@@ -112,7 +98,7 @@ function checkInventory(source, root) {
   const itemLines = items.flatMap((item) => {
     const isPlaced = item.journeys?.length || isText(item.leftOut);
     const strangers = (item.journeys ?? []).filter((id) => !source.journeys.has(id)).map((id) => `journey "${id}" is not there`);
-    return at(`"${item.name}"`, [...(INVENTORY_KINDS.includes(item.kind) ? [] : [`kind "${item.kind}" is none of ${INVENTORY_KINDS.join(', ')}`]), ...(isPlaced ? [] : ['is in no journey and has no reason (leftOut)']), ...strangers, ...checkCodePlace(item.source, root)]);
+    return at(`"${item.name}"`, [...(INVENTORY_KINDS.includes(item.kind) ? [] : [`kind "${item.kind}" is none of ${INVENTORY_KINDS.join(', ')}`]), ...(isPlaced ? [] : ['is in no journey and has no reason (leftOut)']), ...strangers, ...checkFilePlace(item.source, root)]);
   });
   return [...(counts.some((count) => count.kind === 'screen') ? [] : ['the screens were not counted (counts)']), ...countLines, ...itemLines];
 }

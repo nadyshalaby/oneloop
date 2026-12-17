@@ -2,6 +2,20 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **18.2.0**: The user journeys skill draws the screens that don't exist yet, and names its tools
+  for every harness, at the user's ask ("In case the skill ran on something that hasn't have ui yet,
+  it can sketch some imaginary ui with good styling. please write all tools that skill should use so
+  all harnesses that use this skill"). A missing screen is a small page drawn from the plan with a
+  style kit (`assets/sketch.css`, `assets/sketch.js`), in the project's own look when it has one,
+  and walked like the app. **What keeps it honest**: the walk stamps the picture "Sketch, not built
+  yet" and marks it as a sketch by itself; every sketched step names the line of the plan it comes
+  from or says it was made up; `build.mjs` refuses "seen in the app" for a sketch, and the page opens
+  with how much of it is drawn and lists everything made up. `references/tools.md` has each tool's
+  name in Claude Code, OpenCode, Codex, Gemini CLI and Copilot CLI, and what to do without it;
+  `run-walk.mjs` runs a walk with Playwright where the browser skill can't. Tried on a bakery that
+  is only a six-line plan and on an Arabic screen, with both runners; 11 planted mistakes were all
+  named, and the two older test pages still build. Law files unchanged: engineering-law.md
+  13,800 bytes, engineering-code.md 8,588.
 - **18.1.0**: A new skill, `oneloop:user-journeys`, at the user's ask ("convert the way you
   identified the users journeys and app flows with visuals into a skill that generate the same
   artifact design with the same level of details backed with screenshots carousel", for a reader

@@ -41,7 +41,10 @@ nav a:hover{background:var(--wash)}
 @media(min-width:900px){nav{position:sticky;top:0}}
 .tag{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:3px 12px 3px 10px;font-size:14px;font-weight:500}
 .tag::before{content:"";flex:none;width:9px;height:9px;background:currentColor;border-radius:50%}
-.ok{background:var(--green-wash);color:var(--green)}.gap,.risk{background:var(--amber-wash);color:var(--amber)}.bad,.problem{background:var(--red-wash);color:var(--red)}.suggestion{background:var(--wash);color:var(--petrol)}.unseen{background:var(--desk);color:var(--soft)}
+.ok{background:var(--green-wash);color:var(--green)}.gap,.risk{background:var(--amber-wash);color:var(--amber)}.bad,.problem{background:var(--red-wash);color:var(--red)}.suggestion{background:var(--wash);color:var(--petrol)}.unseen{background:var(--desk);color:var(--soft)}.planned{background:var(--wash);color:var(--petrol)}
+.planned::before{border-radius:2px;background:none;border:2px dashed currentColor;width:12px;height:12px}
+.drawn{margin-top:22px;max-width:70ch;padding:14px 18px;border:2px dashed #ffe173;border-radius:12px}.top .drawn p{margin:0;font-size:17px}.drawn a{color:#ffe173}
+.cap .meta{margin-top:6px}
 .gap::before,.risk::before{border-radius:0;transform:rotate(45deg);width:8px;height:8px}.bad::before,.problem::before{border-radius:1px}.unseen::before{background:none;border:2px solid currentColor}
 .pic{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#f1f5f5;cursor:zoom-in}
 .pic img{display:block;width:100%;height:auto}
@@ -149,6 +152,7 @@ dialog img{display:block;max-width:100%;max-height:72vh;margin:auto;object-fit:c
 <h1>{{TITLE}}</h1>
 <p>{{WHAT}}</p>
 <p>{{SCOPE}}</p>
+<div class="drawn" id="drawn" hidden></div>
 <div class="tally" id="tally"></div>
 <p class="small" id="checked"></p>
 </header>
@@ -166,13 +170,13 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const rich=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\(#([a-z0-9-]+)\)/g,'<a href="#$2">$1</a>');
 const fill=(t,o)=>t.replace(/\{(\w+)\}/g,(_,k)=>o[k]);
 const all=D.groups.flatMap(g=>g.journeys.map(id=>D.journeys[id])),by=D.journeys;
-const STATE={ok:T.stateOk,gap:T.stateGap,bad:T.stateBad,unseen:T.stateUnseen},KIND={problem:T.kindProblem,risk:T.kindRisk,suggestion:T.kindSuggestion},SIZE={small:T.sizeSmall,medium:T.sizeMedium,large:T.sizeLarge};
+const STATE={ok:T.stateOk,gap:T.stateGap,bad:T.stateBad,planned:T.statePlanned,unseen:T.stateUnseen},KIND={problem:T.kindProblem,risk:T.kindRisk,suggestion:T.kindSuggestion},SIZE={small:T.sizeSmall,medium:T.sizeMedium,large:T.sizeLarge};
 const tag=(c,t)=>`<span class="tag ${c}">${t}</span>`;
 const jump=(id,t)=>`<a href="#${id}">${t||esc(by[id].name)}</a>`;
 
 /* every picture once, so any button can open it bigger */
 const pics=[],seen={};
-const keepPic=(j,shot,cap,set)=>{const s=D.pictures[`${j.id}-${shot}`];pics.push({src:`shots/${j.id}-${shot}.jpg`,cap,set,address:s.address,w:s.width,h:s.height});return pics.length-1};
+const keepPic=(j,shot,cap,set)=>{const s=D.pictures[`${j.id}-${shot}`];pics.push({src:`shots/${j.id}-${shot}.jpg`,cap,set,address:s.sketch?'':s.address,sketch:s.sketch,w:s.width,h:s.height});return pics.length-1};
 for(const j of all){j.steps.forEach((s,i)=>{if(s.shot)seen[`${j.id}/${i}`]=keepPic(j,s.shot,`<b>${esc(j.name)}, ${i+1}/${j.steps.length}: ${esc(s.title)}.</b> ${rich(s.text)}`,j.id)});(j.other||[]).forEach((o,i)=>{if(o.shot)seen[`${j.id}/o${i}`]=keepPic(j,o.shot,`<b>${esc(j.name)}: ${rich(o.when)}.</b> ${rich(o.then)}`,`${j.id}/o`)})}
 const pic=(n,alt)=>{const p=pics[n];return `<button class="pic${p.h>p.w?' tall':''}" data-big="${n}" aria-label="${esc(fill(T.enlarge,{name:alt}))}"><img loading="lazy" src="${p.src}" width="${p.w}" height="${p.h}" alt="${esc(alt)}"></button>`};
 
@@ -180,11 +184,14 @@ const pic=(n,alt)=>{const p=pics[n];return `<button class="pic${p.h>p.w?' tall':
 const count=s=>all.filter(j=>j.state===s).length;
 $('tally').innerHTML=Object.keys(STATE).filter(count).map(s=>tag(s,`${STATE[s]}: ${count(s)}`)).join('');
 $('checked').textContent=`${fill(T.counts,{journeys:all.length,steps:all.reduce((n,j)=>n+j.steps.length,0),pictures:new Set(pics.map(p=>p.src)).size})}. ${fill(T.checkedOn,{date:D.product.checked,where:D.product.where})}`;
+const shown=new Set(pics.map(p=>p.src)),sketched=new Set(pics.filter(p=>p.sketch).map(p=>p.src));
+if(sketched.size){$('drawn').hidden=false;$('drawn').innerHTML=`<p>${sketched.size===shown.size?T.sketchAll:fill(T.sketchSome,{sketches:sketched.size,pictures:shown.size})}${D.madeUp.length?` <a href="#made-up">${fill(T.sketchGuesses,{count:D.madeUp.length})}</a>`:''}</p>`}
 
 /* findings */
 const found=all.flatMap(j=>(j.findings||[]).map((f,i)=>({...f,j,id:`${j.id}-f${i+1}`}))),firsts=found.filter(f=>f.first).sort((a,b)=>a.first-b.first);
-const proof=p=>p.startsWith('seen:')?T.proofSeen:p.startsWith('code:')?T.proofCode:`${T.proofUnchecked} ${rich(p.slice(10).trim())}`;
-const say=f=>`<dl class="say"><div><dt>${T.now}</dt><dd>${rich(f.now)}</dd></div><div><dt>${T.matters}</dt><dd>${rich(f.matters)}</dd></div><div class="do"><dt>${T.advice}</dt><dd>${rich(f.advice)}</dd></div></dl>`;
+const PROOF={seen:()=>T.proofSeen,code:()=>T.proofCode,plan:()=>T.proofPlan,assumed:why=>`${T.proofAssumed} ${why}`,unchecked:why=>`${T.proofUnchecked} ${why}`};
+const proof=p=>{const k=p.slice(0,p.indexOf(':'));return PROOF[k](rich(p.slice(k.length+1).trim().replace(/\.$/,'')))};
+const say=f=>`<dl class="say"><div><dt>${f.j.state==='planned'?T.nowPlanned:T.now}</dt><dd>${rich(f.now)}</dd></div><div><dt>${T.matters}</dt><dd>${rich(f.matters)}</dd></div><div class="do"><dt>${T.advice}</dt><dd>${rich(f.advice)}</dd></div></dl>`;
 const meta=f=>`<span class="meta">${proof(f.proof)}${f.size?`. ${SIZE[f.size]}.`:''}</span>`;
 
 /* the map: groups are columns, lines are drawn between them */
@@ -208,7 +215,7 @@ const down=b>a,next=Math.abs(row(l.to)-row(l.from))===1,half=(l.label?.length||0
 if(next){name(x+half,(a+b)/2+5,l);return wire(l,`M${X(x)} ${a+(down?H/2:-H/2)}V${b+(down?-H/2-2:H/2+2)}`)}
 const s=col(l.from)?-1:1,e=s<0?L(l.from):R(l.from);/* round the side that has room: the first column has none on its left */
 name(e+s*(18+half),(a+b)/2,l);return wire(l,`M${X(e)} ${a}H${X(e+s*18)}V${b}H${X(e+s*2)}`)});
-const dot={ok:'<circle cx="16" cy="23" r="5" fill="#1c6639"/>',gap:'<rect x="11.5" y="18.5" width="9" height="9" transform="rotate(45 16 23)" fill="#b87400"/>',bad:'<rect x="11" y="18" width="10" height="10" fill="#b3261e"/>',unseen:'<circle cx="16" cy="23" r="4" fill="none" stroke="#4a5c64" stroke-width="2"/>'};
+const dot={ok:'<circle cx="16" cy="23" r="5" fill="#1c6639"/>',gap:'<rect x="11.5" y="18.5" width="9" height="9" transform="rotate(45 16 23)" fill="#b87400"/>',bad:'<rect x="11" y="18" width="10" height="10" fill="#b3261e"/>',planned:'<rect x="10.5" y="17.5" width="11" height="11" rx="2" fill="none" stroke="#0b5f6b" stroke-width="2" stroke-dasharray="3 2"/>',unseen:'<circle cx="16" cy="23" r="4" fill="none" stroke="#4a5c64" stroke-width="2"/>'};
 const box=j=>`<a href="#${j.id}" aria-label="${esc(j.name)}. ${STATE[j.state]}"><g transform="translate(${rtl?X(R(j.id)):L(j.id)} ${spot[j.id][1]})"><rect width="${W}" height="${H}" rx="10" fill="#fff"/><g${rtl?` transform="translate(${W-32})"`:''}>${dot[j.state]}</g><text x="${rtl?W-30:30}" y="28" fill="#13232a">${esc(j.short)}</text></g></a>`;
 return `<svg viewBox="0 0 ${VW} ${VH}" style="min-width:${Math.round(VW*.84)}px;max-width:${Math.round(VW*1.1)}px" role="group" aria-label="${esc(T.mapTitle)}"><defs>${[['aw','#bfe0e4'],['ar','#ffb4ad']].map(([i,c])=>`<marker id="${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('')}</defs>
 ${C.map((c,i)=>`<text x="${X(6+i*(W+G))}" y="16" fill="#ffe173">${esc(c.name)}</text>`).join('')}${lines.join('')}${all.map(box).join('')}
@@ -225,10 +232,10 @@ $('start').innerHTML=part('story','',T.storyTitle,T.storyText,`<ol class="story"
 +part('funnels','',T.funnelsTitle,T.funnelsText,D.funnels.map(f=>`<div class="funnel"><h3>${esc(f.name)}</h3><p>${rich(f.text)}</p><ol class="path" tabindex="0" aria-label="${esc(f.name)}">${f.screens.map(stop).join('')}</ol></div>`).join(''))
 +part('map-part',' desk',T.mapTitle,T.mapText,`<div class="map scroll" tabindex="0" role="region" aria-label="${esc(T.mapLabel)}">${drawMap()}</div><div class="hint">${Object.keys(STATE).filter(count).map(s=>tag(s,STATE[s])).join('')}${D.map.links?.some(l=>l.broken)?`<span>${T.mapBroken}</span>`:''}</div>`)
 +(firsts.length?part('first','',T.firstTitle,T.firstText,`<ol class="decide">${firsts.map(decide).join('')}</ol>`):'')
-+part('how',' desk',T.howTitle,'',`<ul class="how"><li><div class="two" aria-hidden="true"><span>1</span><span class="app">2</span><span>3</span></div>${T.howSteps}</li><li><span class="ring" aria-hidden="true">${T.next}</span><br>${T.howRing}</li><li>${T.howProof}</li><li>${T.howMark}</li></ul>`);
++part('how',' desk',T.howTitle,'',`<ul class="how"><li><div class="two" aria-hidden="true"><span>1</span><span class="app">2</span><span>3</span></div>${T.howSteps}</li><li><span class="ring" aria-hidden="true">${T.next}</span><br>${T.howRing}</li><li>${T.howProof}</li>${sketched.size?`<li>${T.howSketch}</li>`:''}<li>${T.howMark}</li></ul>`);
 
 /* journeys */
-const step=(j,s,i)=>{const n=seen[`${j.id}/${i}`];return `<li class="${n!==undefined&&pics[n].h>pics[n].w?'tall':''}">${n===undefined?`<div class="none"><b>${T.noPicture}</b>${rich(s.unseen)}</div>`:pic(n,`${s.by}: ${s.title}`)}<div class="cap"><span class="num">${i+1}</span><div><h4>${esc(s.title)}</h4><p>${rich(s.text)}</p></div></div></li>`};
+const step=(j,s,i)=>{const n=seen[`${j.id}/${i}`];return `<li class="${n!==undefined&&pics[n].h>pics[n].w?'tall':''}">${n===undefined?`<div class="none"><b>${T.noPicture}</b>${rich(s.unseen)}</div>`:pic(n,`${s.by}: ${s.title}`)}<div class="cap"><span class="num">${i+1}</span><div><h4>${esc(s.title)}</h4><p>${rich(s.text)}</p>${s.basis?`<p class="meta"><b>${T.sketch}</b> ${proof(s.basis)}.</p>`:''}</div></div></li>`};
 const way=(j,o,i)=>{const n=seen[`${j.id}/o${i}`];return `<li><p><b>${rich(o.when)}</b></p><p>${rich(o.then)}</p><p class="meta">${proof(o.proof)}${n===undefined?'':`. <button class="link" data-big="${n}">${T.seePicture}</button>`}</p></li>`};
 const finding=f=>`<li id="${f.id}"><div class="row">${tag(f.kind,KIND[f.kind])}${meta(f)}</div><h4 style="font-size:18px">${rich(f.title)}</h4>${say(f)}</li>`;
 const vote=j=>`<div class="vote"><fieldset><legend>${T.voteTitle}</legend>${['keep','change','drop'].map(v=>`<label class="pick"><input type="radio" id="v-${j.id}-${v}" name="v-${j.id}" value="${v}">${T[v]}</label>`).join('')}</fieldset><label for="n-${j.id}"><b>${T.note}</b><textarea id="n-${j.id}" rows="2" placeholder="${esc(T.notePlaceholder)}"></textarea></label></div>`;
@@ -246,7 +253,7 @@ $('list').innerHTML=D.groups.map((g,i)=>`<section class="band${i%2?' desk':''}" 
 const list=(title,kind)=>{const a=found.filter(f=>f.kind===kind);return `<div>${tag(kind,`${title}: ${a.length}`)}<ul>${a.map(f=>`<li><a href="#${f.id}">${rich(f.title).replace(/<\/?a[^>]*>/g,'')}</a><br><span class="meta">${esc(f.j.name)}</span></li>`).join('')||`<li>${T.none}</li>`}</ul></div>`};
 const COVER={screen:T.kindScreen,person:T.kindPerson,'way in':T.kindWayIn,action:T.kindAction,message:T.kindMessage,timer:T.kindTimer,state:T.kindState};
 const table=k=>{const a=D.items.filter(i=>i.kind===k);return a.length?`<table><caption>${COVER[k]}: ${a.length}</caption><thead><tr><th>${T.coverName}</th><th>${T.coverWho}</th><th>${T.coverWhere}</th><th>${T.coverCode}</th></tr></thead><tbody>${a.map(i=>`<tr><td><b>${esc(i.name)}</b></td><td>${esc(i.who)}</td><td>${i.journeys?.length?i.journeys.map(id=>jump(id)).join(', '):rich(i.leftOut)}</td><td>${[i.address,i.source].filter(Boolean).map(esc).join('<br>')}</td></tr>`).join('')}</tbody></table>`:''};
-$('rest').innerHTML=part('all','',T.allTitle,T.allText,`<div class="lists">${list(T.problems,'problem')}${list(T.risks,'risk')}${list(T.suggestions,'suggestion')}</div>${D.unchecked.length?`<h3 style="margin-top:44px">${T.uncheckedTitle}</h3><ul class="asks">${D.unchecked.map(u=>`<li>${jump(u.journey)}<p>${rich(u.why)}</p></li>`).join('')}</ul>`:''}<details><summary>${T.coverTitle}</summary><p class="lead">${T.coverText}</p>${Object.keys(COVER).map(table).join('')}</details>`)
+$('rest').innerHTML=part('all','',T.allTitle,T.allText,`<div class="lists">${list(T.problems,'problem')}${list(T.risks,'risk')}${list(T.suggestions,'suggestion')}</div>${D.madeUp.length?`<h3 style="margin-top:44px" id="made-up">${T.madeUpTitle}</h3><p class="lead">${T.madeUpText}</p><ul class="asks">${D.madeUp.map(m=>`<li>${jump(m.journey)}<br><b>${rich(m.what)}</b><p>${rich(m.why)}</p></li>`).join('')}</ul>`:''}${D.unchecked.length?`<h3 style="margin-top:44px">${T.uncheckedTitle}</h3><ul class="asks">${D.unchecked.map(u=>`<li>${jump(u.journey)}<p>${rich(u.why)}</p></li>`).join('')}</ul>`:''}<details><summary>${T.coverTitle}</summary><p class="lead">${T.coverText}</p>${Object.keys(COVER).map(table).join('')}</details>`)
 +part('notes',' desk',T.notesTitle,T.notesText,`<p style="margin-top:14px" id="count"></p><div class="acts"><button class="act main" id="copy">${T.copy}</button><button class="act" id="next">${T.nextUnmarked}</button></div><p id="sent" role="status"></p><textarea id="plain" hidden readonly aria-label="${esc(T.asText)}"></textarea>`);
 $('nav').setAttribute('aria-label',T.navLabel);
 $('nav').innerHTML=`<div class="scroll">${[['story',T.navStory],['people',T.navPeople],['funnels',T.navFunnels],['map-part',T.navMap],...(firsts.length?[['first',T.navFirst]]:[]),...D.groups.map(g=>[`g-${g.id}`,esc(g.name)]),['all',T.navAll],['notes',T.navNotes]].map(([i,t])=>`<a href="#${i}">${t}</a>`).join('')}</div>`;
