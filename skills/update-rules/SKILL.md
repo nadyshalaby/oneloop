@@ -1,11 +1,11 @@
 ---
 name: update-rules
 description: >-
-  Changes and ships the oneloop harness (the engineering law, the code rules, the command
-  skills, the reference pages, the hooks, the loop config, the plugin manifests) from its dev
-  checkout at ~/Code/oneloop. Use it whenever the user asks to add, change, remove, loosen or
+  Changes oneloop's own rules and releases the change (the engineering law, the code rules, the
+  command skills, the reference pages, the hooks, the loop settings, the plugin files), working
+  from its copy at ~/Code/oneloop. Use it whenever the user asks to add, change, remove, loosen or
   tighten an engineering rule, law, step of the loop, guard, command, hook or check, or to update
-  the rules. Ends tested, released, installed and pushed.
+  the rules. It ends with the change tested, released, installed and pushed.
 ---
 
 # Updating the rules
@@ -145,6 +145,7 @@ hook points and Claude fixes; no hook asks or blocks (the law, Guards).
     (step 9) and say so.
 12. **Clean up.** `git -C "$ER" worktree remove "$ER.worktrees/<slug>"` on a clean worktree only,
     never `--force`, then `git -C "$ER" branch -d rules/<slug>`.
-13. **Report in plain words:** what changed and why, what it costs or saves every session, what
+13. **Report in plain words** (5.3: simple words, no jargon or slang, a small story with one
+    simple example of what a session now does differently): what changed and why, what it costs or saves every session, what
     was run and what it printed, the commit, the push, the installed version, the rollback, and
     any follow-ups found.

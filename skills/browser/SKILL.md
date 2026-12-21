@@ -1,15 +1,15 @@
 ---
 name: browser
 description: >-
-  Drives a real Google Chrome that sites do not flag as automated (its own saved profile that
-  keeps every login, cookie and tab between sessions and signs back in with Chrome's saved
-  logins, no automation flags, patchright on its latest release, curved mouse paths, wheel
-  scrolling, uneven typing, secrets masked in all it prints), one command per action. Use it
-  for every smoke test of a page, every browser-based task (browsing, signing in, filling or
-  submitting forms, clicking through a site, a screenshot of a page) and any research that
-  needs a real browser (pages behind a login, a bot check or Cloudflare). In a oneloop session
-  it is the only browser tool, in place of Playwright or Chrome DevTools MCP servers and
-  headless scripts.
+  Drives a real Google Chrome that websites do not see as a robot, one command per action. It
+  keeps its own saved profile, so every login, cookie and tab stays between sessions, and it
+  signs back in with Chrome's saved passwords. It moves the mouse, scrolls and types like a
+  person (patchright, on its latest release, underneath), and hides passwords and keys in
+  everything it prints. Use it for every smoke test of a page (a quick check that the page opens
+  and works), every browser-based task (browsing, signing in, filling or submitting forms,
+  clicking through a site, a screenshot of a page) and any research that needs a real browser
+  (pages behind a login, a robot check or Cloudflare). In a oneloop session it is the only
+  browser tool, used instead of Playwright or Chrome DevTools MCP servers and headless scripts.
 ---
 
 # The browser

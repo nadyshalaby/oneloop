@@ -62,3 +62,6 @@ install.sh
 # 18.0.0, the loop is never waived ("please strict the rule of using oneloop in all claude tasks ... it's unforgiven law"): the user's one-task waiver and the edits-only trigger are retired.
 may waive ceremony
 anything that edits runs the loop
+# 18.3.0, a voice for second-language readers ("Your readers may have English as a second language, so use simple terms and avoid colloquialisms. Avoid Jargon at all costs"): copying the user's own words, slang included, is retired.
+as the user types it
+their casing and punctuation

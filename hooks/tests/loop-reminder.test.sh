@@ -9,7 +9,7 @@
 . "$(dirname "${BASH_SOURCE[0]}")/../../tests/harness.sh"
 here=$(dirname "${BASH_SOURCE[0]}")
 SCRIPT="${LOOP_REMINDER_SH:-$here/../loop-reminder.sh}"
-LINE='one loop · auto-pilot: a guard points, you fix · proof required · ask only a clarification or a critical logic change · write as the user types'
+LINE='one loop · auto-pilot: a guard points, you fix · proof required · ask only a clarification or a critical logic change · simple words, no jargon or slang, a small story with an example'
 
 # run_event <event>: what the hook prints for that event.
 run_event() {

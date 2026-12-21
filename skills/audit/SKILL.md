@@ -1,7 +1,7 @@
 ---
 name: audit
-description: "Codebase audit under the engineering law, picked by your word: the whole codebase against its own rules and the catalogs, not a per-diff review. Usage: /oneloop:audit [a project root or directory]"
-argument-hint: "[a project root or directory]"
+description: "Check all the code in a project (not only the last change) against its own rules and oneloop's lists of common problems, then fix the ones you choose, one by one. Usage: /oneloop:audit [a project folder]"
+argument-hint: "[a project folder]"
 disable-model-invocation: true
 ---
 

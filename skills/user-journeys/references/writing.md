@@ -1,8 +1,14 @@
 # How to write the page
 
 You have just spent hours in the app, so everything feels obvious. The reader has none of that.
-They run the business, they may be reading on a phone, and nobody is there to explain. Write as if
-you were walking beside them, pointing at the screen and telling them what they see.
+They run the business, they may be reading on a phone, English may be their second language, and
+nobody is there to explain. Write as if you were walking beside them, pointing at the screen and
+telling them what they see.
+
+So every sentence uses simple, common words and stays short, with one idea in it. No slang and no
+idioms: not "out of the box", "a no-brainer", "drop the ball", "under the hood". A reader who
+learned English at school reads them word by word and gets the wrong picture. Say the plain
+meaning: "works without setup", "clearly the right choice", "forgets to do it", "inside".
 
 ## The test for every sentence
 

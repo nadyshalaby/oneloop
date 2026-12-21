@@ -14,5 +14,5 @@ here=${BASH_SOURCE[0]%/*}
 
 read_hook_input || exit 0
 [ "$(hook_field '.hook_event_name // empty')" = UserPromptSubmit ] || exit 0
-printf '%s\n' 'one loop · auto-pilot: a guard points, you fix · proof required · ask only a clarification or a critical logic change · write as the user types'
+printf '%s\n' 'one loop · auto-pilot: a guard points, you fix · proof required · ask only a clarification or a critical logic change · simple words, no jargon or slang, a small story with an example'
 exit 0

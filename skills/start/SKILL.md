@@ -1,7 +1,8 @@
 ---
 name: start
 description: >-
-  Starts, resumes or picks up one task and runs it through the loop to its commit.
+  Starts one task, or goes back to one left open, and takes it through the four steps (choose
+  the files, change them, check the change works, save it as a commit).
   /oneloop:start <task> starts it, or resumes the open line of .oneloop-todos/TODO.md it
   names; /oneloop:start alone resumes the one open line, or lists several as one pick-list. Use
   it yourself the moment the user asks to start, do, build, implement, fix, change, add, rename,
@@ -76,7 +77,9 @@ the scope line and that one line are the status output.
 4. **Commit.** The changed files staged by name, the checklist ticked `- [x]` with
    `(delivered: <datetime>)` on the line (a group moves to `.oneloop-todos/TODO.archive.md`
    when its last line is ticked); one commit, one line, on the current branch. The reply: the files changed, the
-   check results, each guard's point and its fix, the side finds. Nothing else.
+   check results, each guard's point and its fix, the side finds. Nothing else. Its words follow
+   the Voice line (5.3): simple words, no jargon or slang, and what changed told as a small story
+   for the person it touches, with one simple example.
 
 No summary of the law, no narration of the steps, no echo of file contents: the scope line, the
 note, the explanation, the progress lines and the final reply are the only status output.

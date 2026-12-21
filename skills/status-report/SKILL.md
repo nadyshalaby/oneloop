@@ -18,7 +18,7 @@ Three parts, always in this order (it is the order the 10-minute check-in has al
 - Wiring up the email step, the last test still fails
 
 **Done**
-- [Shipped] Checkout rounding fix, live and I checked the live site shows it
+- [Shipped] Checkout rounding fix, a $9.99 cart no longer shows $10.00, live and I checked the live site
 - [Pushed, not verified] Invoice export, on the main branch but the live site doesn't have it yet
 - [Local] Email footer tweak, finished here but not pushed
 
@@ -78,7 +78,8 @@ Only things finished since the last report go in Done, with one exception: an it
 
 ## Wording
 
-- Casual everyday English, short lines, the way you'd tell a friend. Skip words like HEAD, upstream, "ahead by 2", SHA.
+- Casual everyday English in simple words, short lines, the way you'd tell a friend whose English is a second language (5.3). No jargon: skip words like HEAD, upstream, "ahead by 2", SHA, deploy pipeline. No slang or idioms either.
+- Each item is a tiny story with a simple example: what a person can now do, or still can't, in their own terms. "Checkout rounding fix, a $9.99 cart no longer shows $10.00" says more than "Checkout rounding fix". Keep it to one line per item; the example carries the meaning, it doesn't add a paragraph.
 - No technical section of any kind. The user has said so more than once, and firmly: no "Technical details", no "Sources" or "How I checked" block, no closing list of commands, hashes, branch names or file paths, and none of that scattered through the items either. They read a report for what is true, not for how you found out. Plain phrases like "the main branch" or "its own branch" are fine, raw names like origin/main are not. When a tag needs a reason, put it on the item in a few plain words ("live, I checked the live site", "on the main branch but the live site doesn't have it yet", "committed here, not pushed"). Your checks stay in your own work, so if they ask for proof you have it.
 
 ## After the report

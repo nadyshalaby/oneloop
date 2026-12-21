@@ -1,8 +1,8 @@
 ---
 name: explain
 description: >-
-  Explains logic short and plain: the problem, pseudocode as a fenced block, the effect, the
-  risks. Use it whenever
+  Explains logic short and in simple words, as a small story with a simple example: the
+  problem, pseudocode as a fenced block, the effect, the risks. Use it whenever
   the user asks how code, a flow or a feature works, or asks you to explain a change before it is
   built, and at the loop's Scope step on every change, after the scope line and the note (the law).
 ---
@@ -23,13 +23,15 @@ the loop then goes on to Edit; no yes is waited for. Asked on its own, it ends t
 
 Write, in this order and short:
 
-- **The problem.** What happens today and why it is wrong or missing, in two or three plain
-  sentences.
+- **The problem.** A small story in two or three plain sentences: who meets the problem, what
+  happens to them today, and why it is wrong or missing, with one simple example ("a customer
+  types a coupon that ended last week, and it still takes 10% off").
 - **Pseudocode.** The core logic only, in a fenced block: what goes in, the decisions in order,
   what comes out, written in `IF`, `FOR`, `RETURN`, `←`; comments mark what is unchanged, what
   is new and any switch that guards it. A numbered list of steps in prose is not pseudocode,
   however plain its words.
-- **Effect.** What changes for the user and in the code, in a line or two.
+- **Effect.** What changes for the user and in the code, in a line or two, told as the end of
+  the story: what the same person sees now.
 - **Risks.** What could go wrong for the user or in the code, or is given up, one line each.
 
 The explanation is the text of your reply, sent before the next tool call; a plan inside your
@@ -41,15 +43,19 @@ note; an explanation already given for the same change stands and is not repeate
 
 ## Explaining existing code
 
-When the user asks how something works, write short: what it does in plain words, how it works
-as pseudocode of the real flow in order, in a fenced block, what it touches, and the gotchas. Nothing changes, and
-no question follows.
+When the user asks how something works, write short: what it does in plain words, told as a
+small story of one person going through it with one simple example, how it works as pseudocode
+of the real flow in order, in a fenced block, what it touches, and the traps to watch for.
+Nothing changes, and no question follows.
 
 ## Keep it plain
 
 - A screen, not a page; more depth only when the user asks for it.
-- The user's own words and domain terms; no jargon, and no file paths or line numbers unless
-  asked.
+- Simple words a reader with English as a second language follows (5.3): short sentences,
+  the user's own words and the business's own terms; no jargon (say what the thing does), no
+  slang or idioms, and no file paths or line numbers unless asked.
+- A small story with one simple example: a named person, what they do, what happens. A real
+  example from the user's project beats a comparison from daily life.
 - Never about tests, reviews, specs or process, not even as a risk (a missing test setup
   included); the rules already cover those.
 - Pseudocode reads like the logic: real names for the domain things, `IF`, `FOR`, `RETURN`, `←`
@@ -58,8 +64,8 @@ no question follows.
 
 ## Example
 
-The problem. A coupon still applies after its end date, because checkout only checks that the
-code exists.
+The problem. Sara types the coupon `SUMMER10` at checkout on 2 September. The coupon ended on
+31 August, but she still gets 10% off, because checkout only checks that the code exists.
 
 ```
 FUNCTION applyCoupon(order, code)
@@ -71,5 +77,7 @@ FUNCTION applyCoupon(order, code)
 END FUNCTION
 ```
 
-Effect: expired coupons stop lowering prices at checkout; valid ones work as before.
-Risk: an end date stored without a time zone could end the coupon a few hours early or late.
+Effect: now Sara sees "coupon expired" and pays the full price. Coupons that are still valid
+work as before.
+Risk: the end date is saved without a time zone, so a coupon could end a few hours early or late
+for a customer in another country.

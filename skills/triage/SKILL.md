@@ -1,7 +1,7 @@
 ---
 name: triage
-description: "Review triage under the engineering law, picked by your word: a batch of review findings becomes a per-finding accept, push-back, defer or needs-restatement table. Usage: /oneloop:triage <the pasted findings>"
-argument-hint: "[the pasted findings]"
+description: "Sort a batch of code review comments: for each one, decide to fix it, disagree with a reason, leave it for later, or ask the reviewer to say it more clearly, all in one table. Usage: /oneloop:triage <the pasted comments>"
+argument-hint: "[the pasted comments]"
 disable-model-invocation: true
 ---
 

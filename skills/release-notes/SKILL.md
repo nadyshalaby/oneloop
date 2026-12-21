@@ -1,6 +1,6 @@
 ---
 name: release-notes
-description: "Prints the release notes for the task in flight: the plain-language summary, only when you type it (16.13). Usage: /oneloop:release-notes"
+description: "Prints simple notes on the current task, only when you type it: for each change, what went wrong, why, what changed, how it was checked and where it is now, told as a short story. Usage: /oneloop:release-notes"
 disable-model-invocation: true
 ---
 

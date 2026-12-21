@@ -2,6 +2,29 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **18.3.0**: Every word is written for a reader whose English is a second language, and every
+  reply tells a small story with a simple example, at the user's ask ("Your readers may have
+  English as a second language, so use simple terms and avoid colloquialisms. Avoid Jargon at all
+  costs. This is a MANDATORY thing all over the skill components. and it should take 'Story
+  telling' approach with simple examples to help people work with AI"). The user picked: the rule
+  plus all text people read, no slang anywhere (drafts for others too), a story in every reply,
+  and shipping by hand along update-rules' steps. **The law's Voice line** drops "as the user
+  types it: their casing and punctuation" for "for a second-language reader: simple words ...; no
+  jargon, slang or idioms; every reply a small story with a simple example"; the retired wording
+  is in `short-law-absent.txt`, the new one pinned. **5.3** is rewritten: no jargon at all costs
+  (say what the thing does, or name it in backticks with a plain meaning and a small example),
+  no slang, idioms or chat short forms, and a section on the small story (who, what happened
+  before, what changes now, one example, best from the user's own project). **human-message**
+  copies the thread's length, casing and directness but never its slang, and a message with news,
+  a request or an explanation is a small story. **explain**, **status-report**, **16.13** (the
+  release notes, whose fixed closing line loses the idiom "go deeper"), **user-journeys** and its
+  writing guide, **start** and **update-rules** carry the same voice; the typed commands' menu
+  descriptions and the README are rewritten in simple English. The prompt reminder's last rule
+  is now "simple words, no jargon or slang, a small story with an example". **Nothing is
+  loosened**: every pinned rule stays; the law gave up "Binds every task in every session." (the
+  loop and the never-waivable list already say it), `oneloop:explain`'s "when asked how code
+  works" (its own description says it) and one "written" to fit. Sizes: the core law 90 lines,
+  13,800 characters before and after; the code rules 53 lines, 8,588 characters, unchanged.
 - **18.2.0**: The user journeys skill draws the screens that don't exist yet, and names its tools
   for every harness, at the user's ask ("In case the skill ran on something that hasn't have ui yet,
   it can sketch some imaginary ui with good styling. please write all tools that skill should use so

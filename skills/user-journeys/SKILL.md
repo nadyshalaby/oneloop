@@ -8,7 +8,9 @@ allowed-tools: Read Glob Grep Skill AskUserQuestion TaskCreate TaskUpdate TaskLi
 # User journeys
 
 The page this makes has one reader in mind: somebody who pays for the system, has never seen its
-code, and may not have the person who shared it beside them. After reading it they can close their
+code, may read English as a second language, and may not have the person who shared it beside
+them. So the page uses simple words, no jargon and no slang or idioms (5.3), and tells it all as a
+story with real examples. After reading it they can close their
 eyes, see a client go from the first screen to the last, and decide what to keep, change or drop.
 Everything else on the page serves that.
 

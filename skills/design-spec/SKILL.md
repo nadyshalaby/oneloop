@@ -1,7 +1,7 @@
 ---
 name: design-spec
-description: "The design-spec route of the engineering law, picked by your word: author, extract or refresh the project's design spec. Usage: /oneloop:design-spec [author|extract|refresh] [a direction]"
-argument-hint: "[author|extract|refresh] [a direction]"
+description: "Write the project's design rulebook (colours, fonts, spacing, how each part looks): a new one, one copied from the screens that already exist, or an update. Usage: /oneloop:design-spec [author|extract|refresh] [a style]"
+argument-hint: "[author|extract|refresh] [a style]"
 disable-model-invocation: true
 ---
 

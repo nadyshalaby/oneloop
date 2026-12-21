@@ -1,39 +1,67 @@
 # oneloop
 
-The engineering law and working method for Claude Code (and OpenCode), as a plugin. Every task
-runs one fast loop, scope, edit, check, commit, and it's code first: the working code comes
-first and a real run proves it. Tests only come after, and only when you ask for one or the code
-touches money, auth or data loss.
+oneloop is a plugin for Claude Code (and OpenCode). It gives the AI one fixed way to work, and a
+short set of rules it must follow on every task. You don't have to remember any of it: you just
+ask for what you want, and the plugin keeps the AI on the right path.
 
-## Features
+## A short story
 
-- **One loop for everything.** A typo and a new module run the same four steps. No modes, no
-  tiers.
-- **A short always-on law.** It's handed to every session as it starts. The code rules join it
-  with the first code file the session touches.
-- **Guards that point, never block.** Hooks point at risky paths, out-of-scope edits and
-  code-rule breaks, and Claude fixes them as it goes.
-- **A hidden task checklist.** Every task is one line in `.oneloop-todos/TODO.md`, kept out of
-  git.
-- **A human voice.** Every word reads as you typed it yourself, in chat and in messages it drafts
-  for other people.
-- **A real-Chrome browser skill** for smoke tests and anything that needs a browser, with your
-  logins kept between sessions.
-- **A user journeys page** anyone can follow: it walks the real app and tells every path as a
-  story with screenshots, problems, risks and recommendations. Screens that aren't built yet are
-  drawn as sketches, marked as such.
-- **A status line** with folder, branch, model, context and plan usage.
+Mona runs a small online shop. She asks Claude: "the price shows $10.00 when the cart is $9.99,
+fix it".
 
-## Requirements
+Without rules, an AI might change ten files, say "this should work now", and never try it.
+
+With oneloop, Claude does four things, always in the same order:
+
+1. It tells Mona which files it will change, and explains the problem in simple words before it
+   touches anything: "the total is rounded up too early, so $9.99 becomes $10.00".
+2. It makes the smallest change that fixes it.
+3. It checks the change for real. It runs the project's checks, then opens the cart and sees
+   $9.99, and it shows Mona that proof.
+4. It saves the change in git with a one-line message.
+
+Then it tells Mona what changed, in plain words, with an example she can picture. If it noticed
+another problem on the way, it writes that down for later instead of quietly changing it.
+
+That is the whole idea: one loop for every task, from a typo to a new feature.
+
+## What you get
+
+- **One loop for everything.** A small typo fix and a new feature follow the same four steps:
+  choose the files, change them, check the change works, save it. There are no special modes.
+- **Working code first.** The AI writes the code that works and proves it by running it. Tests
+  come after, and only when you ask for one, or when the code touches money, sign-in or the risk
+  of losing data.
+- **A short rule book that is always on.** It loads at the start of every session. The coding
+  rules join it the first time the session opens a code file.
+- **Guards that warn, never block.** Small scripts watch the work. When the AI edits a risky
+  file, edits outside the task, or breaks a coding rule, a guard points at it and the AI fixes it
+  right away.
+- **A hidden task list.** Every task is one line in `.oneloop-todos/TODO.md`, inside your
+  project but kept out of git. You can always see what is open, in progress or done.
+- **Simple, friendly words.** Everything the AI writes, to you or in messages it drafts for other
+  people, uses simple English that a reader with English as a second language can follow: no
+  jargon, no slang, and a small story with an example. Before: "the migration is idempotent".
+  After: "this change to the database is safe to run twice. if it runs again by mistake, nothing
+  changes".
+- **A real Chrome browser** for checking pages and for any task that needs a browser. It keeps
+  your logins between sessions.
+- **A user journeys page** anyone can follow. It walks through the real app, one person and one
+  goal at a time, and tells each path as a story with pictures, problems, risks and advice.
+  Screens that are not built yet are drawn as sketches and clearly marked.
+- **A status line** at the bottom of Claude Code with the folder, the git branch, the model, how
+  full the conversation is, and how much of your plan you have used.
+
+## What you need
 
 - Claude Code 2.1 or later, or OpenCode 2.x
-- bash 3.2 or later, `jq`, `git`
-- For the browser skill: macOS, Google Chrome and Node.js
-- For the user journeys skill: the same, or Node.js and Playwright on any other system. It names its
-  tools for Claude Code, OpenCode, Codex, Gemini CLI and Copilot CLI in
-  `skills/user-journeys/references/tools.md`
+- bash 3.2 or later, `jq` and `git`
+- For the browser skill: a Mac, Google Chrome and Node.js
+- For the user journeys skill: the same, or Node.js and Playwright on any other system. The file
+  `skills/user-journeys/references/tools.md` names the tools it uses in Claude Code, OpenCode,
+  Codex, Gemini CLI and Copilot CLI.
 
-## Installation
+## How to install
 
 ### Claude Code
 
@@ -43,18 +71,23 @@ claude plugin install oneloop@oneloop
 bash "$(jq -r '.plugins["oneloop@oneloop"][0].installPath' ~/.claude/plugins/installed_plugins.json)/tools/setup.sh"
 ```
 
-The third line is part of the install, on every machine. It does the three things a plugin
-can't do from its own files: it sets the status line, writes a short oneloop block at the top
-of `~/.claude/CLAUDE.md` saying every task runs the loop and the law beats any line that
-conflicts with it, and disables plugins that compete with oneloop's own tools (the list is
-`competing_plugins` in `settings/loop.json`). It backs files up to `~/.claude/backups/oneloop/`
-first and is safe to run again; `--check` says what's missing, `--remove` takes the block and
-the status line out. Until it has run, every session start says what's missing.
+Run the third line too, on every computer. It does three things a plugin can't do by itself:
 
-New sessions load the plugin. A running session picks it up on `/reload-plugins` or a restart.
+- it turns on the status line,
+- it writes a short oneloop note at the top of `~/.claude/CLAUDE.md`, which says every task
+  follows the loop and the rules win over anything that disagrees with them,
+- it turns off other plugins that do the same jobs as oneloop's own tools (the list is
+  `competing_plugins` in `settings/loop.json`).
+
+It saves a copy of every file it changes in `~/.claude/backups/oneloop/` first, and it is safe to
+run more than once. `--check` tells you what is missing, and `--remove` takes the note and the
+status line out again. Until you run it, every new session reminds you what is missing.
+
+New sessions load the plugin. A session that is already open gets it after `/reload-plugins` or a
+restart.
 
 ```
-claude plugin update oneloop@oneloop      # newest version from GitHub
+claude plugin update oneloop@oneloop      # get the newest version from GitHub
 claude plugin uninstall oneloop@oneloop   # run tools/setup.sh --remove first
 ```
 
@@ -66,47 +99,52 @@ opencode plugin update git+https://github.com/nadyshalaby/oneloop.git
 opencode plugin remove git+https://github.com/nadyshalaby/oneloop.git
 ```
 
-The same law, guards, skills and helper run in OpenCode through the same hook scripts. The
-status line is Claude Code only.
+OpenCode gets the same rules, guards, skills and helper, through the same scripts. The status
+line works only in Claude Code.
 
-## Usage
+## How to use it
 
-Just ask for what you want. A plain request runs the loop:
+Just ask for what you want, in your own words. Every request that changes something follows the
+loop:
 
-1. **Scope.** Read the project's `CLAUDE.md`, find the files, print a `scope:` line, a short note
-   and a plain explanation of the change.
-2. **Edit.** The smallest diff that does it, reusing what's already there.
-3. **Check.** Lint, typecheck, tests and the UI check from the project's `CLAUDE.md`, then one
-   real run of what changed, with its output pasted as proof.
-4. **Commit.** The changed files staged by name, one commit with a one-line message.
+1. **Scope** (choose the files). Claude reads the project's `CLAUDE.md`, finds the files, prints
+   one `scope:` line with them, a short note on what could go wrong, and a plain explanation of
+   the change, before it edits anything.
+2. **Edit** (change them). The smallest change that does the job, using what the project
+   already has.
+3. **Check** (prove it works). The project's checks from its `CLAUDE.md` (lint, the type check,
+   the tests, the screen check), then one real run of what changed, with the output shown as
+   proof.
+4. **Commit** (save it). Only the changed files, one commit, one short message.
 
-Say "deploy" and it runs the checks, deploys, then checks the live version.
+Say "deploy" and Claude runs the checks, puts the new version live, then checks the live version
+for real before it says it's done.
 
-### Commands
+### Commands you can type
 
 | Command | What it does |
 |---|---|
-| `/oneloop:start [task]` | starts or resumes a task as a checklist of the loop's steps |
-| `/oneloop:brainstorm <idea>` | talks an idea through until it's a task |
-| `/oneloop:audit [directory]` | audits a whole codebase against the law |
-| `/oneloop:triage <findings>` | sorts review findings into accept, push back, defer or restate |
-| `/oneloop:design-spec` | writes, extracts or refreshes the project's design spec |
-| `/oneloop:release-notes` | prints the release notes of the task in flight |
-| `/oneloop:status-report` | where things stand: doing, done (shipped, pushed or local), todo |
-| `/oneloop:update-rules` | changes these rules and ships the change |
+| `/oneloop:start [task]` | starts a task, or goes back to one left open |
+| `/oneloop:brainstorm <idea>` | talks an idea through, a few questions at a time, until it is ready to build |
+| `/oneloop:audit [folder]` | checks all the code in a project against its rules, not only the last change |
+| `/oneloop:triage <comments>` | sorts code review comments: fix, disagree, later, or ask what it means |
+| `/oneloop:design-spec` | writes or updates the project's design rulebook (colours, fonts, spacing) |
+| `/oneloop:release-notes` | prints simple notes on what the current task changed and where it is now |
+| `/oneloop:status-report` | shows where things are: doing, done (live, pushed or only on this computer), still to do |
+| `/oneloop:update-rules` | changes these rules and releases the change |
 
-These skills also trigger on their own:
+These skills also start by themselves when they fit:
 
-| Skill | When |
+| Skill | When it starts |
 |---|---|
-| `oneloop:explain` | you ask how code works, and on every change at the Scope step |
-| `oneloop:browser` | a page smoke test, a browser task, research behind a login |
-| `oneloop:human-message` | you ask to draft or reply to a message for someone |
-| `oneloop:user-journeys` | you ask for user journeys, flows, funnels or a screenshot tour of a project, a module or a feature, built or only planned |
+| `oneloop:explain` | you ask how some code works, and before every change |
+| `oneloop:browser` | a page needs checking, a task needs a browser, or research is behind a login |
+| `oneloop:human-message` | you ask Claude to write or answer a message for someone |
+| `oneloop:user-journeys` | you ask for user journeys, flows, funnels or a tour of the app with pictures, for the whole project, one part or one feature, built or only planned |
 
-## Configuration
+## Settings for your project
 
-A project sets its checks in its own `CLAUDE.md` (the map), as four lines:
+A project lists its checks in its own `CLAUDE.md`, in four lines:
 
 ```
 - lint: <command>
@@ -115,54 +153,58 @@ A project sets its checks in its own `CLAUDE.md` (the map), as four lines:
 - ui_check: <command, or none>
 ```
 
-A `risk_regex: <regex>` line in the same file replaces the default risky-path pattern for that
-project. The defaults live in `settings/loop.json`. Keep the map under 60 lines: the checks, the
-key directories, 5 to 10 entry-point files and the house conventions.
+A `risk_regex: <regex>` line in the same file changes which files count as risky for that project
+(for example, payment or sign-in code). The default values are in `settings/loop.json`. Keep the
+`CLAUDE.md` under 60 lines: the checks, the main folders, the 5 to 10 files to start from, and the
+project's own habits.
 
-## How it works
+## How it works inside
 
 | What | When it loads |
 |---|---|
-| The core law, `law/engineering-law.md` | every session, at start and after a compaction |
-| The code rules, `law/engineering-code.md` | the first time a session reads or edits a code file |
-| Skills, `skills/<name>/SKILL.md` | their one-line description always; the body when used |
-| Reference pages, `references/` | only when a rule points at one |
+| The main rules, `law/engineering-law.md` | at the start of every session, and again after the conversation is shortened |
+| The coding rules, `law/engineering-code.md` | the first time a session reads or edits a code file |
+| Skills, `skills/<name>/SKILL.md` | their one-line description always; the full text only when used |
+| Reference pages, `references/` | only when a rule points to one |
 
-### Hooks
+### The guard scripts (hooks)
+
+A hook is a small script that Claude Code runs at a fixed moment, for example before every file
+edit.
 
 | Hook | What it does |
 |---|---|
-| `session-start.sh` | hands the law to the session |
-| `loop-reminder.sh` | adds one reminder line to every prompt |
-| `code-rules.sh` | hands in the code rules with the first code file |
-| `risk-zone.sh` | points at the first edit to a risky path |
-| `scope-check.sh` | points at an edit outside the task's scope, or before the scope is printed, in any folder |
-| `commit-check.sh` | points at a commit with a task still open or the checklist not gitignored |
-| `shell-write-check.sh` | points at a shell command that writes a file the edit guards can't see, or changes files with no task open |
-| `edit-guard.sh` | points at an edit that adds a code-rule break, with the fix |
-| `progress-notify.sh` | logs progress and sends a desktop notification when a turn ends or waits on you |
+| `session-start.sh` | gives the rules to the session when it starts |
+| `loop-reminder.sh` | adds one reminder line to every message you send |
+| `code-rules.sh` | gives the coding rules with the first code file |
+| `risk-zone.sh` | warns at the first edit to a risky file |
+| `scope-check.sh` | warns at an edit outside the task's files, or before the file list is shown, in any folder |
+| `commit-check.sh` | warns at a commit while a task is still open, or while the task list is not kept out of git |
+| `shell-write-check.sh` | warns when a terminal command writes a file the other guards can't see, or changes files with no task open |
+| `edit-guard.sh` | warns at an edit that breaks a coding rule, and says how to fix it |
+| `progress-notify.sh` | keeps a progress log and shows a desktop notice when a turn ends or Claude is waiting for you |
 | `statusline.sh` | draws the status line |
 
-No hook asks or blocks. Each one points, Claude fixes, and the work goes on. Pointers are also
-logged to `~/.claude/progress.log`.
+No hook asks you anything or stops the work. Each one points at the problem, Claude fixes it, and
+the work goes on. Every warning is also written to `~/.claude/progress.log`.
 
-## Project structure
+## Folders in this project
 
 ```
-.claude-plugin/   plugin and marketplace manifests, icon
-law/              the core law and the code rules
-skills/           one folder per command and skill
+.claude-plugin/   the plugin and marketplace files, and the icon
+law/              the main rules and the coding rules
+skills/           one folder for each command and skill
 agents/           the one read-only helper, oneloop:er-reader
-hooks/            hook scripts, hooks.json wiring, hooks/tests/
+hooks/            the guard scripts, hooks.json (which script runs when), hooks/tests/
 opencode/         the OpenCode entry and its helpers
-settings/         loop.json, the loop's defaults
-tools/            setup.sh, the install step, and setup-statusline.sh
-references/       the numbered pages the law cites
-tests/            the repository's own tests and fixtures
-CLAUDE.md         this repository's own map
+settings/         loop.json, the default settings
+tools/            setup.sh, the last install step, and setup-statusline.sh
+references/       the numbered pages the rules point to
+tests/            this project's own tests and test files
+CLAUDE.md         this project's own map
 ```
 
-## Development
+## Working on oneloop itself
 
 Run the checks:
 
@@ -172,14 +214,16 @@ shellcheck -x -P SCRIPTDIR -S style tools/*.sh hooks/*.sh hooks/tests/*.sh tests
 claude plugin validate --strict .
 ```
 
-The strict validation shows one expected warning, that the root `CLAUDE.md` isn't loaded as
-project context. It's this repository's own map, not shipped context. Any other finding stops a
-release.
+The last check shows one warning that is expected: the `CLAUDE.md` in the root is not loaded as
+project context. That is fine, because it is this project's own map and is not shipped. Any other
+warning or error stops a release.
 
-To change a rule, ask Claude or type `/oneloop:update-rules`. It works in a git worktree, runs the
-suite, writes a `CHANGELOG.md` entry and a version, then pushes and updates the installed plugin.
-Versions are major when a rule or command is removed, renamed or loosened, minor for a new rule, hook or
-command, and patch for wording and fixes.
+To change a rule, ask Claude or type `/oneloop:update-rules`. It works on a separate copy of the
+project (a git worktree), runs all the tests, writes a `CHANGELOG.md` entry and a new version
+number, then pushes the change and updates the installed plugin. The version number goes up in
+the first place (major) when a rule or command is removed, renamed or made weaker, in the second
+place (minor) for a new rule, hook or command, and in the third place (patch) for wording and
+fixes.
 
 ## Changelog
 

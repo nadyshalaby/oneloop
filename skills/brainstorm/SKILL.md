@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: "Brainstorming under the engineering law, picked by your word: one Socratic conversation, one or two forking questions a turn, until the idea is a task and the loop starts. Usage: /oneloop:brainstorm <the idea>"
+description: "Talk an idea through before building it: Claude asks one or two questions at a time, each with clear choices, until the idea is clear enough to become a task. Then the work starts. Usage: /oneloop:brainstorm <the idea>"
 argument-hint: "[the idea]"
 disable-model-invocation: true
 ---
