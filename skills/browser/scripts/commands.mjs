@@ -204,17 +204,15 @@ async function clickTarget(page, [target], { session }) {
   for (const tab of opened) print(`a new tab opened: ${tab.url()}`);
 }
 
-// Clicks what starts a download, then waits for the driver's save of it into ~/Downloads.
+// Clicks what starts a download, then waits until Chrome has saved it.
 async function downloadTarget(page, [target], { session }) {
   const locator = await locateTarget(page, target);
-  const started = page.waitForEvent('download', { timeout: DOWNLOAD_START_MS }).catch(() => null);
+  const started = session.downloads.next();
   await humanClick(page, locator);
-  const download = await started;
+  const download = await Promise.race([started, wait(DOWNLOAD_START_MS).then(() => null)]);
   if (!download) throw new Error(`the click started no download within ${DOWNLOAD_START_MS / 1000} s`);
-  print(`downloading ${download.suggestedFilename()} from ${new URL(download.url()).host || 'the page'}`);
-  const saving = session.downloads.get(download);
-  if (!saving) throw new Error('the driver did not see this download start, so it is not saved');
-  const saved = await Promise.race([saving, wait(DOWNLOAD_SAVE_MS).then(() => null)]);
+  print(`downloading ${download.name} from ${new URL(download.url).host || 'the page'}`);
+  const saved = await Promise.race([download.saved, wait(DOWNLOAD_SAVE_MS).then(() => null)]);
   if (!saved) {
     print(`still downloading after ${DOWNLOAD_SAVE_MS / 60000} minutes: it lands in ~/Downloads when it ends`);
     return;
@@ -275,8 +273,8 @@ const TAB_COMMANDS = Object.freeze({
   },
   evalpage: async (page, [expression]) => {
     refuseStorageRead(expression);
-    const isIsolated = false; // patchright's 4th argument: the page's own variables live outside its default isolated world
-    print(JSON.stringify(await page.evaluate(expression, undefined, undefined, isIsolated), null, 1));
+    // The page's own variables live outside patchright's default isolated world.
+    print(JSON.stringify(await page.evaluate(expression, undefined, { isolatedContext: false }), null, 1));
   },
   secret: saveSecret,
 });

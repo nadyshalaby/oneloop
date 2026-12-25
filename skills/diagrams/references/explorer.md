@@ -88,7 +88,8 @@ Comment again.
   diagrams with the same title share it. Give each its own title.
 - In the address: the picked table, as `#t-Order`. Send that address and the page opens at Order. The
   browser's Back button steps back on the trail.
-- Nothing is sent anywhere. Google Fonts is the only outside address the page loads from.
+- Nothing is sent anywhere, and the page loads nothing from outside: its letters are inside it. They are the
+  Latin ones; other alphabets show in the computer's own font.
 
 ## Export
 
@@ -108,7 +109,6 @@ The Export button has four choices. Each one saves a file named after the title.
 - Whoever opens the web page starts with your layout, and Reset goes back to it. A reader who already moved
   tables in a page with the same title keeps their own layout until they press Reset.
 - The PDF holds a picture, so its text can't be searched or copied.
-- Offline, a picture uses standard letters, and the menu says so.
 
 ## Its file
 

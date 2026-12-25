@@ -41,7 +41,7 @@ In OpenCode, Codex, Gemini CLI or Copilot CLI these jobs have other names:
 | `typescript` (Apache-2.0) | reads model types, when the project has no TypeScript of its own; version in the same file |
 | our own grid router | leads lines between areas around the boxes |
 | excalidraw.com | opens the drawing, and keeps the locked copy behind a share link |
-| Google Fonts, Overpass and Overpass Mono | the explorer's letters |
+| Google Fonts, Overpass and Overpass Mono (OFL) | the explorer's letters, downloaded once and put inside every page |
 
 ## The scripts
 

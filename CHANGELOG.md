@@ -2,6 +2,15 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **18.6.1**: Fixes for what 18.6.0 left, at the user's ask ("fix findings and remaining issues"). The
+  browser's **`download`** no longer fails with ENOENT for a file that was saved: Chrome saves every file
+  itself and says where, in the new `downloads.mjs`, instead of the driver copying it from a temp folder
+  that stays empty once another session resets Chrome's setting. **`evalpage`** works again with
+  patchright 1.66, which moved that option. A **diagram page** now has its letters inside, so it looks the
+  same with no internet and loads nothing from outside; other alphabets than Latin show in the
+  computer's own font. It also asks Safari not to select text on a drag (not tried in Safari).
+  **Nothing is loosened.** Both law files are unchanged: the core law 13,799 characters, the code
+  rules 8,588.
 - **18.6.0**: The diagrams explorer is one file you can send, at the user's ask ("I need to export the
   ERD in one contained file ... and add this capability to ... the oneloop plugin then ship them, i can
   share in different formats"). **`explore.mjs`** writes `<name>.html` with the diagram, the style and

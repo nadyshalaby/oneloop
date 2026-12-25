@@ -47,8 +47,8 @@ bot.sannysoft.com) and ends with `CLEAN` or names what leaked.
 - **Driver**: `driver.mjs`, one background process per profile, started by the first command and
   ended when Chrome closes. It holds Chrome over a pipe only it has, takes commands from any
   session through `<profile>.sock` (owner-only) and runs them one at a time, and logs to
-  `<profile>.log`. It keeps every download in `~/Downloads` (`download` waits for one), and
-  leaves a page's alert, confirm or prompt open: a command on that tab says so, and `dialog`
+  `<profile>.log`. Chrome saves every download itself, in its own download folder (`~/Downloads`
+  unless changed there); the driver hears where it went, and `download` waits for that. It leaves a page's alert, confirm or prompt open: a command on that tab says so, and `dialog`
   answers it. If it dies, Chrome closes with it, and the next command starts both with the
   session restored. It keeps the code it started with until Chrome quits: after a plugin update,
   every command prints `note: the browser driver still runs ...` until `quit` and a new command
@@ -274,12 +274,16 @@ Everything a command prints is read by the model and kept in the transcript, so:
 - A start can sit inside patchright's launch, which returns only once every restored tab is set
   up (53 s once on the real profile, cause not found): after 45 s the driver exits with code 75
   and `browse.mjs` starts it once more; the driver's log says so.
-- With no one listening, patchright closes a page's dialog at once and saves downloads to a temp
-  folder deleted when Chrome closes: the driver listens for both, on every tab.
-- Two downloads with the same name at the same moment both took the same free name, and the
-  second saved over the first (2026-12-09): the driver now claims each name by creating the file
-  empty at once, so the second takes "name (1)"; until a save ends its file shows at 0 bytes, and
-  a save that fails removes it.
+- With no one listening, patchright closes a page's dialog at once: the driver listens on every tab.
+- patchright has Chrome save downloads to a temp folder and copies them from there. When another
+  Chrome control session resets the download setting, Chrome saves to `~/Downloads` by itself, the
+  copy finds nothing, and `download` reported ENOENT for a file that was there (9 of 9 on
+  2026-12-25; made to happen again on a throwaway profile). So the driver lets Chrome save every
+  file and reads its path from Chrome's own event (`downloads.mjs`); Chrome also picks a free name
+  when two downloads share one.
+- patchright 1.66.1 changed how `evaluate` is told to run in the page's own world: an option,
+  `{ isolatedContext: false }`, where it was a fourth argument; `evalpage` failed with "Too many
+  arguments" until 18.6.1.
 - Output piped into a reader that stops early (`| head -1`) crashed the client with EPIPE and a
   25-line trace (3 of 3 runs, 2026-12-09); it now stops quietly. The command still finishes in
   the driver.
@@ -344,8 +348,8 @@ Everything a command prints is read by the model and kept in the transcript, so:
   window to the front.
 - `scripts/browse.mjs`: the client for the commands above: starts the driver when none answers,
   sends the command, prints what comes back.
-- `scripts/driver.mjs`: the driver: Chrome over the pipe, the socket, the queue, downloads and
-  dialogs.
+- `scripts/driver.mjs`: the driver: Chrome over the pipe, the socket, the queue and dialogs.
+- `scripts/downloads.mjs`: `watchDownloads`, every download's name and where Chrome saved it.
 - `scripts/commands.mjs`: the commands themselves, run inside the driver.
 - `scripts/driver-socket.mjs`, `scripts/driver.constants.mjs` and `scripts/browser-paths.mjs`:
   reaching the socket, the exit code and release version the driver and client share, and where

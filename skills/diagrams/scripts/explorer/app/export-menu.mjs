@@ -55,7 +55,7 @@ export class ExportMenu {
     try {
       const { blob, note } = await this.fileFor(format, diagram);
       download(blob, name);
-      this.state.textContent = `Saved ${name}. ${note}`;
+      this.state.textContent = `Saved ${name}. ${note}`.trim();
     } catch (error) {
       this.state.textContent = `Could not make ${name}: ${error.message}`;
     }
@@ -65,8 +65,6 @@ export class ExportMenu {
     if (format === 'html') {
       return { blob: new Blob([pageCopy(diagram, this.store.layout())], { type: 'text/html' }), note: 'Hidden tables are still inside it.' };
     }
-    const look = await readLook();
-    const blob = await PICTURE_FORMATS[format](pictureOf(this.canvas.scene, look));
-    return { blob, note: look.hasFonts ? '' : 'Its letters could not be loaded, so it uses standard ones.' };
+    return { blob: await PICTURE_FORMATS[format](pictureOf(this.canvas.scene, readLook())), note: '' };
   }
 }

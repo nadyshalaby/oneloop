@@ -119,7 +119,7 @@ read on it (contrast 4.5 to 1 or more).
 
 | Part | Look |
 |---|---|
-| fonts | `--sans`: `Overpass` 400, 600 and 800 for words; `--mono`: `Overpass Mono` 400 and 600 for fields; from Google Fonts; offline it uses Helvetica Neue or Arial, and the system's monospace |
+| fonts | `--sans`: `Overpass` 400, 600 and 800 for words; `--mono`: `Overpass Mono` 400 and 600 for fields; from Google Fonts, put inside the page when it is built. With no internet at the very first build it uses Helvetica Neue or Arial, and the system's monospace |
 | text sizes | page title 22, table name in the side panel 26, body 16, buttons 14, fields 13 |
 | table | 200 to 460 px wide, header 40 px, each field 24 px, 6 px above and below, corners 8 px, a 1 px `--ink` outline |
 | i beside a field | a 15 px circle with an i in `--soft`, pink under the mouse; only on fields that have something to tell |

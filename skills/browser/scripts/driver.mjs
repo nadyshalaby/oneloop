@@ -4,13 +4,13 @@
 // and runs the commands browse.mjs sends through an owner-only socket, one at a time.
 // Started by browse.mjs when no driver answers; it ends when Chrome closes.
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, chmodSync, closeSync, existsSync, mkdirSync, openSync, statSync, truncateSync, unlinkSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, statSync, truncateSync, unlinkSync } from 'node:fs';
 import net from 'node:net';
-import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { browserPaths } from './browser-paths.mjs';
 import { runRequest } from './commands.mjs';
+import { watchDownloads } from './downloads.mjs';
 import { LAUNCH_TIMED_OUT, PLUGIN_VERSION } from './driver.constants.mjs';
 import { createPacing, noteLoaded, settleFocus } from './pacing.mjs';
 import { tryConnect } from './driver-socket.mjs';
@@ -21,7 +21,6 @@ const LOG_LIMIT = 1024 * 1024;
 const CLOSE_WAIT_MS = 15000;
 // patchright returns only once every restored tab is set up; the first start on a real profile once sat for 53 s.
 const LAUNCH_TIMEOUT_MS = 45000;
-const DOWNLOADS = path.join(os.homedir(), 'Downloads');
 // The pipe alone sets navigator.webdriver; AutomationControlled off is the one patchright default kept.
 const CHROME_FLAGS = Object.freeze(['--remote-debugging-pipe', '--disable-blink-features=AutomationControlled', '--restore-last-session', '--no-first-run', '--no-default-browser-check', '--window-size=1280,900']);
 
@@ -55,35 +54,7 @@ async function closeOldPortChrome(chromium) {
   log(`closed the Chrome left on port ${OLD_PORT}; it reopens over the pipe with its session`);
 }
 
-// The first free name in ~/Downloads, claimed at once by creating it empty: a second download at the
-// same moment then takes the next name instead of saving over this one.
-function claimName(name) {
-  const stem = path.parse(name);
-  for (let n = 0; ; n += 1) {
-    const target = path.join(DOWNLOADS, n ? `${stem.name} (${n})${stem.ext}` : name);
-    try {
-      closeSync(openSync(target, 'wx'));
-      return target;
-    } catch (err) {
-      if (err.code !== 'EEXIST') throw err;
-    }
-  }
-}
-
-// A download lands in ~/Downloads under its own name, as Chrome alone would put it; resolves with its path.
-async function keepDownload(download) {
-  const target = claimName(path.basename(download.suggestedFilename()) || 'download'); // a name, never a path out of the folder
-  try {
-    await download.saveAs(target);
-  } catch (err) {
-    unlinkSync(target); // the empty claim of a save that failed
-    throw err;
-  }
-  log(`downloaded ${target}`);
-  return target;
-}
-
-// Dialogs stay open for the user (a command on that tab says so); downloads are kept; every load
+// Dialogs stay open for the user (a command on that tab says so); every load
 // starts the reading time and the site's spacing, and sets the tab's focus again.
 function watchPage(page, session) {
   const { dialogs, pacing } = session;
@@ -96,11 +67,6 @@ function watchPage(page, session) {
     log(`a dialog (${dialog.type()}) opened on ${page.url()}`);
   });
   page.on('close', () => dialogs.delete(page));
-  page.on('download', (download) => {
-    const saved = keepDownload(download);
-    session.downloads.set(download, saved); // the download command waits on the same save
-    saved.catch((err) => log(`a download failed: ${err.message}`));
-  });
   page.on('framenavigated', (frame) => {
     if (frame !== page.mainFrame()) return;
     dialogs.delete(page);
@@ -185,7 +151,7 @@ async function main() {
   const session = {
     context,
     dialogs: new Map(),
-    downloads: new WeakMap(),
+    downloads: await watchDownloads(context, log),
     pacing: createPacing(),
     profile: paths.profile,
     chromePid: () => chromePid,

@@ -15,6 +15,7 @@ import { explorerDataOf } from './lib/explorer-data.mjs';
 import { MissingPackagesError } from './lib/missing-packages-error.mjs';
 import { bundleModules } from './lib/module-bundle.mjs';
 import { PageBundleError } from './lib/page-bundle-error.mjs';
+import { pageLetters } from './lib/page-letters.mjs';
 import { servePage } from './lib/static-server.mjs';
 
 const USAGE = 'usage: node explore.mjs <name.diagram.json> [output.html] [--serve [port]]';
@@ -34,7 +35,10 @@ function readArguments(argv) {
 async function pageFor(diagram) {
   const template = await readFile(join(EXPLORER_DIR, 'index.template.html'), 'utf8');
   const summary = `Interactive diagram "${diagram.title}" with ${diagram.nodes.length} boxes and ${diagram.edges.length} lines. Search the index, collapse areas, click a field to follow it to the table it points at, and step back along your path. Works like dbdiagram or Azimutt, drawn as a survey map.`;
+  const { css: letters, problem } = await pageLetters();
+  if (problem) console.log(`the page uses standard letters, since its own could not be downloaded: ${problem}`);
   const parts = {
+    letters,
     title: escapeHtml(diagram.title),
     summary: escapeHtml(summary),
     legend: diagram.legend.filter((line) => !/^(Faint|Grey) lines/.test(line)).map((line) => `<li>${escapeHtml(line)}</li>`).join(''),
