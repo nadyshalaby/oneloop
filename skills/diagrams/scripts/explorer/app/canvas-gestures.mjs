@@ -2,6 +2,8 @@ import { positionOf } from './scene.mjs';
 
 const DRAG_THRESHOLD = 4;
 const WHEEL_ZOOM_SPEED = 0.01;
+/** Boxes that lie on the map but aren't part of it: they keep their own clicks and scrolling. */
+const OWN_BOXES = '.legend, .field-info';
 
 const distance = (first, second) => Math.hypot(first.x - second.x, first.y - second.y);
 const middle = (first, second) => ({ x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 });
@@ -20,7 +22,7 @@ export class CanvasGestures {
     viewport.addEventListener('pointerup', (event) => this.release(event));
     viewport.addEventListener('pointercancel', (event) => this.cancel(event));
     viewport.addEventListener('wheel', (event) => this.wheel(event), { passive: false });
-    viewport.addEventListener('click', (event) => event.detail === 0 && !event.target.closest('.legend') && this.tap(event.target));
+    viewport.addEventListener('click', (event) => event.detail === 0 && !event.target.closest(OWN_BOXES) && this.tap(event.target));
   }
 
   pointOf(event) {
@@ -37,7 +39,7 @@ export class CanvasGestures {
   }
 
   press(event) {
-    if (event.button !== 0 || event.target.closest('.legend')) return;
+    if (event.button !== 0 || event.target.closest(OWN_BOXES)) return;
     const point = this.pointOf(event);
     this.pointers.set(event.pointerId, point);
     this.canvas.viewport.setPointerCapture(event.pointerId);
@@ -107,6 +109,12 @@ export class CanvasGestures {
   }
 
   tap(target) {
+    const infoButton = target.closest('[data-info]');
+    if (infoButton) {
+      this.canvas.fieldInfo.toggle(infoButton);
+      return;
+    }
+    this.canvas.fieldInfo.close();
     const card = target.closest('[data-id]');
     const row = target.closest('[data-row]');
     const area = target.closest('[data-area]');
@@ -118,6 +126,7 @@ export class CanvasGestures {
 
   /** Two fingers or the wheel pan; pinch, Ctrl or Cmd + wheel zoom at the pointer. */
   wheel(event) {
+    if (event.target.closest('.field-info') && !event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
     if (event.ctrlKey || event.metaKey) this.canvas.zoomBy(Math.exp(-event.deltaY * WHEEL_ZOOM_SPEED), this.pointOf(event));
     else this.canvas.panBy(-event.deltaX, -event.deltaY);

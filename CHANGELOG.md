@@ -2,6 +2,17 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **18.5.0**: Diagrams say what each column means, at the user's ask ("I want to put info icons next to
+  columns names to give me short description about the column and exmaples of its values, the columns
+  types shall show possible values it can be assigned e.g enums or options columns. and the skill
+  too"). A field in a spec may carry **`about`**, **`values`** and **`examples`**, and a table `about`. In
+  the explorer an i beside the field opens a small box with them (the mouse shows it, a click keeps it
+  open), and the type column, in the drawing too, shows the possible values. **`ts-erd.mjs`** finds the
+  values with TypeScript's own type checker, also when the list sits in another file, takes the comment
+  above a property as its description, reads example values from `--samples rows.json`, and prints how
+  many columns have no description yet and which hints fit nothing. The guides, the ERD example and the
+  steps say how, and warn that test data can hold real names. **Nothing is loosened.** Both law files
+  are unchanged: the core law 13,799 characters, the code rules 8,588.
 - **18.4.0**: The diagrams skill, at the user's ask ("I love the diagrams you have made, can you
   convert it to a skill in our plugin oneloop ... i want the skill to describe all the tools it uses
   and the theming options, colorpallate and everything so when another model uses it can produce the

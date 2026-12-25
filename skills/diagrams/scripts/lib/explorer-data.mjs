@@ -4,19 +4,27 @@ import { layoutAreas } from './area-layout.mjs';
 import { DiagramSpecError } from './diagram-spec-error.mjs';
 import { normalizeSpec } from './diagram-spec.mjs';
 import { layoutGraph } from './graph-layout.mjs';
+import { typeCell } from './type-cell.mjs';
 
 const EXPLORABLE_KINDS = new Set(['erd', 'class', 'flow']);
 
-/** One card row: { key, name, type } from ERD fields, UML lines or plain rows. */
+/** What the info icon opens: null when nothing is known about the field, and then it has no icon. */
+function infoOf(field) {
+  const { about = '', values = [], examples = [] } = field;
+  if (!about && values.length === 0 && examples.length === 0) return null;
+  return { about, values, examples, type: field.type ?? '' };
+}
+
+/** One card row: { key, name, type, info } from ERD fields, UML lines or plain rows. */
 function rowsOf(rawNode) {
-  if (rawNode.fields) return rawNode.fields.map((field) => ({ key: field.key ?? '', name: field.name, type: field.type ?? '' }));
+  if (rawNode.fields) return rawNode.fields.map((field) => ({ key: field.key ?? '', name: field.name, type: typeCell(field), info: infoOf(field) }));
   const lines = [...(rawNode.attributes ?? []), ...(rawNode.methods ?? []), ...(rawNode.rows ?? [])];
-  return lines.map((line) => ({ key: '', name: line, type: '' }));
+  return lines.map((line) => ({ key: '', name: line, type: '', info: null }));
 }
 
 function widthOf(node) {
   const title = node.title.length * CARD.TITLE_CHAR + CARD.SIDE_PADDING;
-  const rows = node.rows.map((row) => CARD.KEY_COLUMN + (row.name.length + row.type.length) * CARD.MONO_CHAR + CARD.COLUMN_GAP + CARD.SIDE_PADDING);
+  const rows = node.rows.map((row) => CARD.KEY_COLUMN + (row.name.length + row.type.length) * CARD.MONO_CHAR + (row.info ? CARD.INFO_COLUMN : 0) + CARD.COLUMN_GAP + CARD.SIDE_PADDING);
   return Math.round(Math.min(CARD.MAX_WIDTH, Math.max(CARD.MIN_WIDTH, title, ...rows)));
 }
 
@@ -50,7 +58,8 @@ export function explorerDataOf(spec) {
   if (!EXPLORABLE_KINDS.has(diagram.kind)) throw new DiagramSpecError([`the explorer draws erd, class and flow specs, not ${diagram.kind}`]);
   const rawById = new Map((spec.nodes ?? []).map((node) => [node.id, node]));
   const sized = diagram.nodes.map((node) => {
-    const table = { id: node.id, title: node.title, group: node.group, color: node.color, isDashed: node.isDashed, rows: rowsOf(rawById.get(node.id)) };
+    const raw = rawById.get(node.id);
+    const table = { id: node.id, title: node.title, about: raw.about ?? '', group: node.group, color: node.color, isDashed: node.isDashed, rows: rowsOf(raw) };
     return { ...table, width: widthOf(table) };
   });
   const layout = layoutOf(diagram, sized);

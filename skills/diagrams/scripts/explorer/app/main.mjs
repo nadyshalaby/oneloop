@@ -36,7 +36,7 @@ function wireToolbar(parts) {
 function wireKeys({ navigator, canvas, sidebar }) {
   const presses = {
     '/': () => sidebar.search.focus(),
-    Escape: () => navigator.clear(),
+    Escape: () => (canvas.fieldInfo.pinned ? canvas.fieldInfo.close() : navigator.clear()),
     '+': () => canvas.zoomBy(ZOOM_STEP),
     '=': () => canvas.zoomBy(ZOOM_STEP),
     '-': () => canvas.zoomBy(1 / ZOOM_STEP),

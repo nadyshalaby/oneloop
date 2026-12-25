@@ -84,9 +84,14 @@ small { font-size: 13px; font-weight: 400; color: var(--soft); }
 .rows { padding: 6px 0; }
 .row { display: flex; align-items: center; width: 100%; height: 24px; padding: 0 12px; font: 13px/24px var(--mono); white-space: nowrap; }
 .row i { flex: none; width: 28px; font-style: normal; font-weight: 600; color: var(--contour); }
-.row span { flex: none; }
+.row .field { flex: none; }
+.info { flex: none; display: grid; place-items: center; width: 24px; height: 24px; color: var(--soft); }
+.info .icon { width: 15px; height: 15px; }
+.info:hover { color: var(--route); }
+.row.linked:is(:hover, .picked) .info { color: inherit; }
+.row.linked { cursor: pointer; }
 .row em { margin-inline-start: auto; padding-inline-start: 14px; font-style: normal; color: var(--soft); overflow: hidden; text-overflow: ellipsis; }
-.row.key span { font-weight: 600; }
+.row.key .field { font-weight: 600; }
 .row.linked:hover, .row.linked.picked { background: var(--route); color: var(--on-route); }
 .row.linked:is(:hover, .picked) :is(i, em) { color: inherit; }
 .card.picked { box-shadow: 0 0 0 4px var(--route); outline: 0; z-index: 2; }
@@ -109,6 +114,15 @@ small { font-size: 13px; font-weight: 400; color: var(--soft); }
 .legend summary { min-height: 40px; line-height: 40px; font-weight: 600; cursor: pointer; }
 .legend li { padding-bottom: 8px; }
 
+.field-info { position: absolute; z-index: 3; width: max-content; max-width: min(340px, calc(100% - 16px)); max-height: calc(100% - 16px); overflow-y: auto; padding: 12px 14px; border-radius: 10px; background: var(--card); box-shadow: 0 0 0 2px var(--ink); font-size: 14px; cursor: auto; user-select: text; }
+.field-info h2 { margin: 0; font: 600 14px/1.3 var(--mono); overflow-wrap: anywhere; }
+.field-info code { font: 13px/1.4 var(--mono); color: var(--soft); overflow-wrap: anywhere; }
+.field-info p { margin: 6px 0 0; font-size: 15px; }
+.field-info h3 { margin: 12px 0 4px; font-size: 13px; font-weight: 600; color: var(--soft); }
+.field-info ul { display: flex; flex-wrap: wrap; gap: 4px; }
+.field-info li { padding: 2px 8px; border-radius: 6px; background: var(--sea); font: 13px/1.4 var(--mono); overflow-wrap: anywhere; }
+
+.details .about { margin: 10px 0 0; font-size: 15px; }
 .details header { display: flex; align-items: start; gap: 10px; }
 .details h2 { margin: 0; font-size: 26px; line-height: 1.1; font-weight: 800; overflow-wrap: anywhere; }
 .details header p { margin: 4px 0 0; font-size: 14px; color: var(--soft); }

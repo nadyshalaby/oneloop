@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
+import { literalValues } from './literal-values.mjs';
 import { loadPackage } from './runtime-packages.mjs';
 
 const COLLECTIONS = new Set(['Array', 'ReadonlyArray', 'Set', 'ReadonlySet', 'Map', 'ReadonlyMap', 'Record']);
@@ -39,11 +39,23 @@ function typeFacts(ts, typeNode) {
   return { typeNames: [...typeNames], isArray, isNullable };
 }
 
-function membersOf(ts, members) {
+const oneLine = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
+
+/** The comment above a declaration, and the values of its `@example` tags. */
+function commentOf(ts, node) {
+  const docs = ts.getJSDocCommentsAndTags(node).filter((doc) => ts.isJSDoc(doc));
+  const examples = ts.getJSDocTags(node).filter((tag) => tag.tagName.text === 'example').map((tag) => oneLine(ts.getTextOfJSDocComment(tag.comment)));
+  return { about: oneLine(docs.map((doc) => ts.getTextOfJSDocComment(doc.comment)).join(' ')), examples: examples.filter(Boolean) };
+}
+
+function membersOf(reader, members) {
+  const { ts, checker } = reader;
   return members.filter((member) => ts.isPropertySignature(member)).map((member) => ({
     name: member.name.getText(),
     typeText: member.type ? member.type.getText().replace(/\s+/g, ' ') : 'unknown',
     isOptional: Boolean(member.questionToken),
+    values: literalValues(ts, checker, member),
+    ...commentOf(ts, member),
     ...typeFacts(ts, member.type),
   }));
 }
@@ -52,20 +64,31 @@ function parentsOf(ts, declaration) {
   return (declaration.heritageClauses ?? []).flatMap((clause) => clause.types.map((parent) => parent.expression.getText()));
 }
 
-function declarationOf(ts, statement, file) {
+function declarationOf(reader, statement, file) {
+  const { ts } = reader;
   if (ts.isInterfaceDeclaration(statement)) {
-    return [{ name: statement.name.text, file, members: membersOf(ts, statement.members), parents: parentsOf(ts, statement) }];
+    return [{ name: statement.name.text, file, about: commentOf(ts, statement).about, members: membersOf(reader, statement.members), parents: parentsOf(ts, statement) }];
   }
   if (ts.isTypeAliasDeclaration(statement) && ts.isTypeLiteralNode(statement.type)) {
-    return [{ name: statement.name.text, file, members: membersOf(ts, statement.type.members), parents: [] }];
+    return [{ name: statement.name.text, file, about: commentOf(ts, statement).about, members: membersOf(reader, statement.type.members), parents: [] }];
   }
   return [];
 }
 
-/** Every interface and object type alias in these files, with its properties, in file order. */
+/**
+ * Every interface and object type alias in these files, with its properties, in file order. The type
+ * checker follows imports, so a list of values written in another file is found too.
+ */
 export function readModelTypes(ts, filePaths) {
-  return filePaths.flatMap((file) => {
-    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
-    return source.statements.flatMap((statement) => declarationOf(ts, statement, file));
+  const program = ts.createProgram(filePaths, {
+    noEmit: true,
+    strict: true,
+    skipLibCheck: true,
+    types: [],
+    target: ts.ScriptTarget.ESNext,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
   });
+  const reader = { ts, checker: program.getTypeChecker() };
+  return filePaths.flatMap((file) => program.getSourceFile(file).statements.flatMap((statement) => declarationOf(reader, statement, file)));
 }

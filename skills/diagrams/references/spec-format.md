@@ -32,13 +32,36 @@ Their exact values and every other theme option are in `look.md`.
 | `color` | header colour; defaults to its group's colour |
 | `dashed` | `true` for a dashed outline (e.g. a value stored inside its parent) |
 | `shape` | flow only: `rectangle`, `ellipse`, `diamond` |
-| `fields` | erd: `[{ "name", "type", "key": "PK" or "FK" or "" }]` |
+| `fields` | erd: `[{ "name", "type", "key": "PK" or "FK" or "", "about", "values", "examples" }]`, see "What a column means" |
 | `attributes`, `methods` | class: lists of text lines, drawn as two compartments |
 | `rows` | any kind: plain text lines under the title |
 | `note` | one extra line at the bottom |
+| `about` | erd: one or two plain sentences on what the table holds; the explorer shows them when the table is picked |
 
 A node with no `fields`, `attributes`, `methods`, `rows` or `note` is drawn as a shape with its title centred
 (a flow box). Anything else is drawn as a header plus compartments (an ERD table or UML class).
+
+## What a column means
+
+Three optional parts of a field. In the explorer they open from the small i beside the name:
+
+| Key | Value |
+|---|---|
+| `about` | one short, plain sentence: what the column means, and what an empty value means |
+| `values` | every value it may hold, in order, when that is a closed list: an enum, options, yes or no |
+| `examples` | up to three real-looking values, for a column that has no closed list |
+
+```json
+{ "name": "status", "type": "order_status", "about": "How far the order is.", "values": ["new", "paid", "sent"] }
+{ "name": "email", "type": "text", "about": "Where the receipt goes.", "examples": ["mona@example.com"] }
+```
+
+A field with `values` shows them in its type column, in the drawing too: `new | paid | sent`, or
+`Set up | Load files +3` when they don't all fit. A foreign key keeps its arrow (`→ Order`). The drawing has
+no boxes that open, so `about` and `examples` show only in the explorer.
+
+Take `values` from the code or the database (an enum, a check, a lookup table), never from memory. `examples`
+must be made up or safe to show: no real customer, person, price or key.
 
 ## Edges
 
@@ -93,11 +116,32 @@ dashed boxes joined by dashed lines. It prints any `...Id` field it could not ma
   "polymorphic": { "Comment.subjectId": { "Order": "Order", "Product": "Product" } },
   "relations": [{ "from": "Category", "to": "Category", "fromEnd": "zero_or_one", "toEnd": "zero_or_many", "label": "parent" }],
   "direction": "LR",
-  "layout": "areas"
+  "layout": "areas",
+  "tables": { "Order": "One purchase by one customer." },
+  "columns": {
+    "*.shopId": "The shop it belongs to.",
+    "Order.status": "How far the order is.",
+    "Order.note": { "about": "What the customer asked for.", "examples": ["Leave it at the door"] }
+  }
 }
 ```
 
 `hubs` draws the lines to a table almost everything points at as faint grey lines, so they don't drown the rest.
 `polymorphic` is for one id that points at a different table depending on another field (a `subject` or `kind`):
 it draws one line per possible table, labelled `subjectId (Order)`, and the row reads `→ 1 of N tables (see lines)`.
+
+What a column means comes from four places:
+
+- **values**: found by itself when the type is a closed list, also when the list is written in another file.
+- **about**: the comment above the property (`/** ... */`), or `columns` in the hints. A hint for one column wins
+  over the comment, and `"*.shopId"` counts for every table that has no comment or hint of its own.
+- **examples**: `examples` in a hint, then `@example` tags, then `--samples rows.json`: sample rows by type name,
+  `{ "Order": [{ "id": "O-1" }] }`. Rows inside a row are read too, so one root object, such as the test data
+  of the whole app, can fill every table.
+- **about a table**: `tables` in the hints, or the comment above the type.
+
+It ends with how many columns have a description, names the missing ones once 40 or fewer are left, and names
+each hint that fits no column. To list them all:
+`jq -r '.nodes[] | .id as $t | .fields[] | select(.about | not) | "\($t).\(.name)"' <name>.diagram.json`.
+
 For SQL, Prisma, Drizzle or any other source, write the spec by hand or with a short script.

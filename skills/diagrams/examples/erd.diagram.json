@@ -7,8 +7,8 @@
     { "id": "sales", "label": "Sales", "color": "blue" }
   ],
   "nodes": [
-    { "id": "Customer", "group": "people", "fields": [{ "name": "id", "type": "uuid", "key": "PK" }, { "name": "email", "type": "text" }, { "name": "name", "type": "text" }] },
-    { "id": "Order", "group": "sales", "fields": [{ "name": "id", "type": "uuid", "key": "PK" }, { "name": "customerId", "type": "→ Customer", "key": "FK" }, { "name": "placedAt", "type": "timestamptz" }] },
+    { "id": "Customer", "group": "people", "about": "One person who can buy.", "fields": [{ "name": "id", "type": "uuid", "key": "PK", "about": "Id of the customer." }, { "name": "email", "type": "text", "about": "Where the receipt goes.", "examples": ["mona@example.com", "ali@example.com"] }, { "name": "name", "type": "text", "about": "Their full name.", "examples": ["Mona Adel"] }] },
+    { "id": "Order", "group": "sales", "about": "One purchase by one customer.", "fields": [{ "name": "id", "type": "uuid", "key": "PK" }, { "name": "customerId", "type": "→ Customer", "key": "FK" }, { "name": "status", "type": "order_status", "about": "How far the order is.", "values": ["new", "paid", "sent", "returned"] }, { "name": "placedAt", "type": "timestamptz", "about": "When the customer pressed Buy.", "examples": ["2026-12-01 09:30"] }] },
     { "id": "OrderLine", "group": "sales", "fields": [{ "name": "id", "type": "uuid", "key": "PK" }, { "name": "orderId", "type": "→ Order", "key": "FK" }, { "name": "productId", "type": "→ Product", "key": "FK" }, { "name": "quantity", "type": "int" }] },
     { "id": "Product", "group": "sales", "fields": [{ "name": "id", "type": "uuid", "key": "PK" }, { "name": "name", "type": "text" }, { "name": "price", "type": "numeric(10,2)" }] }
   ],

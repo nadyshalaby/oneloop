@@ -6,6 +6,7 @@ import {
   PLAIN_ENDS,
 } from './excalidraw.constants.mjs';
 import { DiagramSpecError } from './diagram-spec-error.mjs';
+import { typeCell } from './type-cell.mjs';
 
 const DIRECTIONS = ['TB', 'LR', 'BT', 'RL'];
 const LAYOUTS = ['layered', 'areas'];
@@ -21,7 +22,8 @@ const isKnownEnd = (end) => !end || end === 'none' || CARDINALITY_ENDS.includes(
 
 function fieldLine(field) {
   const key = (field.key ?? '').padEnd(2);
-  return field.type ? `${key} ${field.name}: ${field.type}` : `${key} ${field.name}`;
+  const type = typeCell(field);
+  return type ? `${key} ${field.name}: ${type}` : `${key} ${field.name}`;
 }
 
 /** Every node becomes a title plus sections of text lines, whatever kind of diagram it is in. */

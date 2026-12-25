@@ -46,6 +46,7 @@ export class DetailsView {
     const isFocused = Boolean(this.store.focus);
     this.root.innerHTML = `
       <header><div><h2>${escapeHtml(node.title)}</h2><p>${escapeHtml(area?.label ?? 'No area')}, ${node.rows.length} field${node.rows.length === 1 ? '' : 's'}${node.isDashed ? ', stored inside another table' : ''}</p></div><button type="button" data-do="close" aria-label="Close">Close</button></header>
+      ${node.about ? `<p class="about">${escapeHtml(node.about)}</p>` : ''}
       <div class="actions"><button type="button" class="${isFocused ? '' : 'main'}" data-do="focus">${isFocused ? 'Back to the full map' : 'Only this and its links'}</button>${isFocused ? '' : '<button type="button" data-do="neighbours">Show linked tables</button><button type="button" data-do="hide">Hide</button>'}</div>
       ${pickedEdges.size > 1 ? `<p class="hint">This field can point at ${pickedEdges.size} tables. Pick one below.</p>` : ''}
       ${section('Points to', pointsTo)}${section('Pointed at by', pointedAtBy)}${section('Other links', other)}

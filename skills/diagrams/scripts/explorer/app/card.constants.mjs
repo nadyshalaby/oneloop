@@ -4,6 +4,7 @@ export const CARD = {
   ROW: 24,
   PAD: 6,
   KEY_COLUMN: 34,
+  INFO_COLUMN: 24,
   MONO_CHAR: 7.9,
   TITLE_CHAR: 9.6,
   MIN_WIDTH: 200,

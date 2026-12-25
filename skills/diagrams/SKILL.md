@@ -52,7 +52,7 @@ Start each command with where they are, since the shell forgets it:
 | Script | What it does |
 |---|---|
 | `bash "$S/setup.sh"` | once on each computer: installs the two packages in `~/.local/share/oneloop-diagrams` (or `DIAGRAMS_RUNTIME`), so a plugin update doesn't lose them |
-| `node "$S/ts-erd.mjs" <folder or .ts files> [--hints h.json] [--out name.diagram.json]` | TypeScript types to an ERD spec |
+| `node "$S/ts-erd.mjs" <folder or .ts files> [--hints h.json] [--samples rows.json] [--out name.diagram.json]` | TypeScript types to an ERD spec, with the values each column may hold and its comment |
 | `node "$S/render.mjs" <name>.diagram.json [out]` | spec to drawing; prints the boxes, lines and size, or every mistake in the spec at once |
 | `node "$S/share.mjs" <name>.excalidraw` | locks the drawing, uploads it, reads it back to prove it opens, prints the link last |
 | `node "$S/explore.mjs" <name>.diagram.json [folder] [--serve [port]]` | spec to explorer, in `<name>-explorer/`; `--serve` opens it at `http://127.0.0.1:5199/` until you stop it |
@@ -66,6 +66,10 @@ Start each command with where they are, since the shell forgets it:
    with a hints file kept beside the spec. For SQL, Prisma or a talk with the user, write it by hand from the
    nearest example. From 15 boxes on: put them in `groups`, use `layout: "areas"`, and make the lines to a
    table almost everything points at `faint` (in hints: `hubs`).
+   For an ERD also say what each column means: one plain sentence (`about`), every value it may hold when that
+   is a closed list (`values`), else a few examples (`examples`). `ts-erd.mjs` finds the values and the comments
+   by itself and prints how many columns still have no description: write those in the hints, from the code
+   that uses the column, until none is left. Say it to the user when a meaning is your own reading.
 2. **Draw it** with `render.mjs`.
 3. **Look at it** before anyone else does. With the browser skill (`$B` is its scripts folder):
    ```
@@ -82,7 +86,7 @@ Start each command with where they are, since the shell forgets it:
 4. **Share it** with `share.mjs`. It must print `checked: the link opens and holds all N elements`. Anything
    else is a failure: tell the user, and give them the file.
 5. **Make the explorer** when the diagram is big or the user wants to browse it. Serve it, open it in the
-   browser, follow one field, and look at it in light and dark. To give it to others, publish `index.html` and
+   browser, follow one field, open the i beside one, and look at it in light and dark. To give it to others, publish `index.html` and
    every file in `app/` as one private page. When publishing says a file can't be attached, ask the user to
    add the folder to the session (`/add-dir <folder>` in Claude Code); don't copy the files somewhere else.
 6. **Hand over** the link, the files, and a few plain lines: what the diagram shows, and what you couldn't
@@ -104,6 +108,8 @@ fill the whole conversation.
 
 ## Things that went wrong before
 
+- Example values taken from an app's test data held the names of real companies and people. Search the
+  finished spec for the names that must stay private before anybody else sees it.
 - One layout for 50 tables with one table everything points at made a column 15,000 px tall. `areas` and
   faint lines made it a poster of 3,600 x 4,000 px.
 - Straight lines between areas ran through boxes and hid the text, so now they go around.

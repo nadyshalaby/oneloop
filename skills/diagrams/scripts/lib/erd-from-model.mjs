@@ -1,5 +1,7 @@
 import { basename } from 'node:path';
 
+import { makeNoteReader, noteGaps } from './column-notes.mjs';
+
 const FOREIGN_KEY = /^(.+?)(Ids?|IDs?)$/;
 const MAX_TYPE_LENGTH = 38;
 const EMBEDDED_LEGEND = 'Dashed box = no id of its own, stored inside the box its dashed line comes from';
@@ -99,8 +101,9 @@ function fieldOf(type, member, context) {
 }
 
 function nodeOf(type, context) {
-  const fields = type.members.map((member) => fieldOf(type, member, context));
-  return { id: type.name, title: type.name, group: groupIdOf(type.file), dashed: context.embeddedNames.has(type.name), fields };
+  const fields = type.members.map((member) => ({ ...fieldOf(type, member, context), ...context.notesOf(type, member) }));
+  const about = context.tableNotes[type.name] ?? type.about;
+  return { id: type.name, title: type.name, group: groupIdOf(type.file), dashed: context.embeddedNames.has(type.name), ...(about ? { about } : {}), fields };
 }
 
 function unresolvedKeys(drawn, context) {
@@ -127,10 +130,10 @@ function legendOf(spec, embedded, hubs) {
 /**
  * Turns TypeScript model types into an ERD spec: a type with an `id` is a table, `xxxId` / `xxxIds`
  * point at the table they name, and id-less types a table holds become dashed boxes inside it.
- * hints = { exclude, include, embed, hubs, aliases, polymorphic, relations, title, direction, layout }.
- * Returns { spec, unresolved }.
+ * hints = { exclude, include, embed, hubs, aliases, polymorphic, relations, title, direction, layout, tables, columns }.
+ * samples = { "Order": [rows] } gives the example values. Returns { spec, unresolved, undescribed, unknownHints }.
  */
-export function modelToErd(types, hints) {
+export function modelToErd(types, hints, samples = {}) {
   const excluded = new Set(hints.exclude ?? []);
   const included = new Set(hints.include ?? []);
   const neverTables = new Set([...excluded, ...(hints.embed ?? [])]);
@@ -142,6 +145,8 @@ export function modelToErd(types, hints) {
     nodeNames: new Set([...tables, ...embedded].map((type) => type.name)),
     embeddedNames: new Set(embedded.map((type) => type.name)),
     hubs: new Set(hints.hubs ?? []),
+    notesOf: makeNoteReader(types, hints, samples),
+    tableNotes: hints.tables ?? {},
   };
   const drawn = types.filter((type) => context.nodeNames.has(type.name));
   const extendsLinks = drawn.flatMap((type) => type.parents.filter((parent) => context.nodeNames.has(parent)).map((parent) => ({ from: type.name, to: parent, toEnd: 'triangle_outline', label: 'extends' })));
@@ -156,5 +161,5 @@ export function modelToErd(types, hints) {
     nodes: drawn.map((type) => nodeOf(type, context)),
     edges: [...drawn.flatMap((type) => type.members.flatMap((member) => memberLinks(type, member, context))), ...extendsLinks, ...(hints.relations ?? [])],
   };
-  return { spec, unresolved: unresolvedKeys(drawn, context) };
+  return { spec, unresolved: unresolvedKeys(drawn, context), ...noteGaps(drawn, hints, context.notesOf) };
 }

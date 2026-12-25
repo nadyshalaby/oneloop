@@ -1,4 +1,5 @@
 import { drawLines } from './edge-layer.mjs';
+import { FieldInfo } from './field-info.mjs';
 import { buildScene, sceneBounds, visibleLines } from './scene.mjs';
 import { cardsMarkup, framesMarkup } from './table-cards.mjs';
 
@@ -21,6 +22,7 @@ export class CanvasView {
     this.cards = viewport.querySelector('.cards');
     this.view = store.view ?? { x: 0, y: 0, k: 1 };
     this.scene = buildScene(store, index);
+    this.fieldInfo = new FieldInfo(viewport, index);
   }
 
   draw() {
@@ -33,7 +35,9 @@ export class CanvasView {
     this.placeWorld();
   }
 
+  /** Moves and scales the map; an open info box would no longer sit at its icon, so it closes. */
   placeWorld() {
+    this.fieldInfo.close();
     const { x, y, k } = this.view;
     this.world.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
     this.viewport.style.setProperty('--zoom', k);

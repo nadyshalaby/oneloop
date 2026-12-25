@@ -54,7 +54,7 @@ How to use them well:
 | paper | `#ffffff`, grid 20 |
 | box | white inside, outline `#1e1e1e` 1 px, square corners, no hand-drawn wobble (`roughness` 0) |
 | header strip | the area's colour, title 20 px, text 14 px from the edge |
-| rows | 15 px monospace, `PK`, `FK` or two spaces, then `name: type`; a 1 px line between compartments |
+| rows | 15 px monospace, `PK`, `FK` or two spaces, then `name: type`, or the possible values in place of the type; a 1 px line between compartments |
 | flow box | filled with its colour, title in the middle; a rectangle has rounded corners; an ellipse is 1.35 and a diamond 1.75 times bigger, so the text fits |
 | smallest box | 170 px wide |
 | dashed box | the same with a dashed outline: something stored inside another table |
@@ -122,6 +122,9 @@ read on it (contrast 4.5 to 1 or more).
 | fonts | `--sans`: `Overpass` 400, 600 and 800 for words; `--mono`: `Overpass Mono` 400 and 600 for fields; from Google Fonts; offline it uses Helvetica Neue or Arial, and the system's monospace |
 | text sizes | page title 22, table name in the side panel 26, body 16, buttons 14, fields 13 |
 | table | 200 to 460 px wide, header 40 px, each field 24 px, 6 px above and below, corners 8 px, a 1 px `--ink` outline |
+| i beside a field | a 15 px circle with an i in `--soft`, pink under the mouse; only on fields that have something to tell |
+| the box it opens | `--card` with a 2 px `--ink` outline, corners 10 px, at most 340 px wide: the column's name, its type, one sentence, then the values or examples as small `--sea` labels |
+| type column | the possible values when there is a closed list, `Main \| Appendix \| Support`, else the type |
 | stored inside another table | a dashed 1.5 px `--soft` outline |
 | area | a dashed 2 px `--contour` frame, corners 18 px, filled with 12% of its colour, 26 px around its tables; its name stays readable when you zoom out |
 | closed area | a 230 x 58 px box in its colour with its name and how many tables it holds |
@@ -142,4 +145,5 @@ the page exists. Change a size in both files or the lines miss their fields.
 - No box covers another, and no line runs through a box's text.
 - Each area has one colour. Only the picked table and its lines are pink.
 - Every foreign key has a line, and the crow's foot is at the "many" side.
+- A column with a closed list shows its values, and every i opens a sentence that is true.
 - The explorer reads well in light and in dark.

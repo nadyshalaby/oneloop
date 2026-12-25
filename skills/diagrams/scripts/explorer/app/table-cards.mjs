@@ -1,12 +1,15 @@
 import { visibleRows } from './card-metrics.mjs';
 import { escapeHtml } from './dom.mjs';
+import { ICONS } from './icons.constants.mjs';
 
 function rowMarkup(row, node, scene) {
   const isLinked = scene.index.edgesFromRow(node.id, row.index).length > 0;
   const isPicked = scene.store.selected === node.id && scene.store.pickedRow === row.index;
-  const cells = `<i>${escapeHtml(row.key)}</i><span>${escapeHtml(row.name)}</span><em>${escapeHtml(row.type)}</em>`;
-  if (!isLinked) return `<div class="row${row.key === 'PK' ? ' key' : ''}">${cells}</div>`;
-  return `<button type="button" class="row linked${isPicked ? ' picked' : ''}" data-row="${row.index}" title="Follow ${escapeHtml(row.name)}">${cells}</button>`;
+  const name = escapeHtml(row.name);
+  const field = isLinked ? `<button type="button" class="field" title="Follow ${name}">${name}</button>` : `<span class="field">${name}</span>`;
+  const infoButton = row.info ? `<button type="button" class="info" data-info="${row.index}" aria-label="About ${name}">${ICONS.INFO}</button>` : '';
+  const classes = `${row.key === 'PK' ? ' key' : ''}${isLinked ? ' linked' : ''}${isPicked ? ' picked' : ''}`;
+  return `<div class="row${classes}"${isLinked ? ` data-row="${row.index}"` : ''}><i>${escapeHtml(row.key)}</i>${field}${infoButton}<em>${escapeHtml(row.type)}</em></div>`;
 }
 
 function stateClass(id, scene, near) {

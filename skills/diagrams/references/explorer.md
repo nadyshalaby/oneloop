@@ -17,7 +17,7 @@ Comment again.
 | trail | under the bar | Back, Forward, and the tables you followed, the current one in pink |
 | index | left | search, the counts, every area with its tables |
 | map | middle | tables, area frames and lines; "How to read and move" opens in its corner |
-| details | right, when a table is picked | where it points, what points at it, and what to do next |
+| details | right, when a table is picked | what the table holds, where it points, what points at it, and what to do next |
 
 ## The bar
 
@@ -47,6 +47,8 @@ Comment again.
 | Do this | And this happens |
 |---|---|
 | click a field with a link | goes to the table it points at; with several possible tables, lists them in the details panel |
+| hold the mouse on the i beside a field | a small box: what the column means, its possible values or some examples |
+| click or tap the i | keeps that box open; the same i, a click elsewhere, moving the map or `Escape` closes it |
 | click a table | picks it: its lines turn pink, tables it isn't linked to fade |
 | click an area's name, or a closed area | closes it, or opens it |
 | click the empty ground | lets go of the picked table |
@@ -75,7 +77,7 @@ Comment again.
 | `[` and `]` | back and forward on the trail |
 | `0` | fit |
 | `+` or `=`, and `-` | zoom in and out |
-| `Escape` | lets go of the picked table; in the search box, clears it |
+| `Escape` | closes an open info box; else lets go of the picked table; in the search box, clears it |
 | `Tab`, then `Enter` | every button, table, area and linked field works from the keyboard |
 
 ## What it remembers
