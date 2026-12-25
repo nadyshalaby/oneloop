@@ -2,6 +2,11 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **18.5.2**: In the diagrams explorer an area is dragged by its name or the edges of its box only, at
+  the user's ask ("Make the draggable handle only locked to the group box label and edges not the empty
+  space"). The empty space in the box moves the map again, as before 18.5.1. The edge is easy to hit at
+  any zoom: its handle stays about 12px wide on screen. **Nothing is loosened.** Both law files are
+  unchanged: the core law 13,799 characters, the code rules 8,588.
 - **18.5.1**: In the diagrams explorer an area can be dragged by its whole box, at the user's ask ("The
   group box can't be dragged from its body, it's draggable only from its handle label"). Before, the
   empty space in the box moved the map; now the ground outside the boxes, the wheel or two fingers do.

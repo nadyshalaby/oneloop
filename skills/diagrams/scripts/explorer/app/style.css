@@ -71,9 +71,11 @@ small { font-size: 13px; font-weight: 400; color: var(--soft); }
 .viewport.dragging { cursor: grabbing; }
 .world { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; }
 .lines { position: absolute; left: 0; top: 0; overflow: visible; }
-.frame { position: absolute; border: 2px dashed var(--contour); border-radius: 18px; background: color-mix(in srgb, var(--head) 12%, transparent); cursor: move; }
-.viewport.dragging .frame { cursor: grabbing; }
-.frame-title { position: absolute; left: 0; bottom: 100%; padding: 0 6px; font-size: clamp(22px, calc(14px / var(--zoom, 1)), 96px); line-height: 1.2; font-weight: 800; color: var(--contour); cursor: pointer; white-space: nowrap; }
+.frame { position: absolute; border: 2px dashed var(--contour); border-radius: 18px; background: color-mix(in srgb, var(--head) 12%, transparent); pointer-events: none; }
+/* The handle: a see-through ring on the box's edge, 12px wide on screen at any zoom; its middle is cut out. */
+.frame-edge { --grip: clamp(12px, calc(12px / var(--zoom, 1)), 100px); --far: calc(100% - var(--grip)); position: absolute; inset: calc(var(--grip) / -2); clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--grip) var(--grip), var(--far) var(--grip), var(--far) var(--far), var(--grip) var(--far), var(--grip) var(--grip)); pointer-events: auto; cursor: move; }
+.viewport.dragging .frame-edge { cursor: grabbing; }
+.frame-title { pointer-events: auto; position: absolute; left: 0; bottom: 100%; padding: 0 6px; font-size: clamp(22px, calc(14px / var(--zoom, 1)), 96px); line-height: 1.2; font-weight: 800; color: var(--contour); cursor: pointer; white-space: nowrap; }
 .frame-title small { font-size: 0.75em; color: inherit; }
 .chip { position: absolute; padding: 8px 16px; border-radius: 12px; background: var(--head); color: #13242e; font-size: 18px; line-height: 1.2; font-weight: 800; box-shadow: 0 0 0 2px var(--contour); }
 .chip small { display: block; color: #13242e; }
