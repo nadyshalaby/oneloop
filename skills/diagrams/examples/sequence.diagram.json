@@ -1,0 +1,17 @@
+{
+  "title": "Making a share link",
+  "kind": "sequence",
+  "participants": [
+    { "id": "you", "title": "You" },
+    { "id": "script", "title": "share.mjs" },
+    { "id": "server", "title": "excalidraw.com" }
+  ],
+  "messages": [
+    { "from": "you", "to": "script", "label": "node share.mjs file" },
+    { "from": "script", "to": "script", "label": "zip + encrypt" },
+    { "from": "script", "to": "server", "label": "POST locked bytes" },
+    { "from": "server", "to": "script", "label": "id", "dashed": true },
+    { "from": "script", "to": "server", "label": "GET id (read back)" },
+    { "from": "script", "to": "you", "label": "link with #key", "dashed": true }
+  ]
+}

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{title}}</title>
+<meta name="claude:search" content="{{summary}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="app/style.css">
+</head>
+<body>
+<header class="bar">
+  <button type="button" id="index-toggle">Index</button>
+  <h1>{{title}}</h1>
+  <div class="group" id="detail" role="group" aria-label="Fields shown">
+    <button type="button" data-detail="all">All fields</button>
+    <button type="button" data-detail="keys">Keys only</button>
+    <button type="button" data-detail="names">Names only</button>
+  </div>
+  <div class="group">
+    <button type="button" id="collapse-all">Collapse areas</button>
+    <button type="button" id="show-all">Show all</button>
+    <button type="button" id="reset" title="Forget moved, hidden and collapsed tables">Reset</button>
+  </div>
+  <div class="group">
+    <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+    <output id="zoom-level">100%</output>
+    <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+    <button type="button" id="fit">Fit</button>
+  </div>
+</header>
+<nav class="trail" id="trail" aria-label="The path you followed"></nav>
+<div class="desk">
+  <aside class="index" aria-label="Index">
+    <label for="search">Find a table or field</label>
+    <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Press / to search">
+    <div class="index-head"><span id="index-count"></span><button type="button" id="fold-all">Fold or open all</button></div>
+    <ul id="index-list"></ul>
+  </aside>
+  <main class="viewport" id="map" aria-label="Diagram">
+    <div class="world"><div class="frames"></div><svg class="lines" width="1" height="1"></svg><div class="cards"></div></div>
+    <details class="legend"><summary>How to read and move</summary><ul>{{legend}}<li>Drag the ground to move around, pinch or Ctrl + wheel to zoom, drag a table or an area name to place it.</li><li>Click a field with a link to follow it. Keys: / search, [ and ] back and forward, 0 fit, Esc clear.</li></ul></details>
+  </main>
+  <aside class="details" id="details" aria-label="Picked table" hidden></aside>
+</div>
+<script type="application/json" id="diagram">{{diagram}}</script>
+<script type="module" src="app/main.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "title": "Share link flow",
+  "kind": "flow",
+  "font": "hand",
+  "nodes": [
+    { "id": "spec", "title": "diagram.json", "color": "yellow" },
+    { "id": "render", "title": "render.mjs", "color": "blue" },
+    { "id": "valid", "title": "Spec OK?", "shape": "diamond", "color": "orange" },
+    { "id": "file", "title": "name.excalidraw", "color": "green" },
+    { "id": "share", "title": "share.mjs", "color": "blue" },
+    { "id": "link", "title": "excalidraw.com link", "shape": "ellipse", "color": "violet" }
+  ],
+  "edges": [
+    { "from": "spec", "to": "render" },
+    { "from": "render", "to": "valid" },
+    { "from": "valid", "to": "file", "label": "yes" },
+    { "from": "valid", "to": "spec", "label": "no, fix it", "dashed": true },
+    { "from": "file", "to": "share" },
+    { "from": "share", "to": "link", "label": "encrypted upload" }
+  ]
+}

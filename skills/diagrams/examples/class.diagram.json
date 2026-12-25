@@ -1,0 +1,15 @@
+{
+  "title": "Shapes (UML class)",
+  "kind": "class",
+  "nodes": [
+    { "id": "Shape", "attributes": ["+ id: string", "+ x: number", "+ y: number"], "methods": ["+ area(): number", "+ move(dx, dy): void"] },
+    { "id": "Box", "attributes": ["+ width: number", "+ height: number"], "methods": ["+ area(): number"] },
+    { "id": "Circle", "attributes": ["+ radius: number"], "methods": ["+ area(): number"] },
+    { "id": "Scene", "attributes": ["- shapes: Shape[]"], "methods": ["+ add(shape): void"] }
+  ],
+  "edges": [
+    { "from": "Box", "to": "Shape", "toEnd": "triangle_outline" },
+    { "from": "Circle", "to": "Shape", "toEnd": "triangle_outline" },
+    { "from": "Scene", "to": "Shape", "fromEnd": "diamond", "toEnd": "none", "label": "holds *" }
+  ]
+}

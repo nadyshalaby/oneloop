@@ -2,6 +2,21 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **18.4.0**: The diagrams skill, at the user's ask ("I love the diagrams you have made, can you
+  convert it to a skill in our plugin oneloop ... i want the skill to describe all the tools it uses
+  and the theming options, colorpallate and everything so when another model uses it can produce the
+  exact look and feel with all controls"). **`skills/diagrams/`** turns one small spec into an
+  Excalidraw drawing with a share link (`render.mjs`, `share.mjs`) and, for a big schema, an
+  interactive page to search, close, follow and step back (`explore.mjs`); `ts-erd.mjs` reads
+  TypeScript types, `summarize.mjs` reads somebody's drawing as text. **`references/look.md`** holds
+  every colour, font, size, line end and theme option, **`references/explorer.md`** every button, key
+  and mouse move, `references/spec-format.md` the spec, and `examples/` one of each kind. Its two
+  packages (dagre, TypeScript) install once with `setup.sh` into `~/.local/share/oneloop-diagrams`,
+  since an update replaces the plugin's own folder; without them a script says so in one line. It
+  replaces the user's own `excalidraw` skill, which began from softaworks/agent-toolkit's (MIT). **The
+  law** names `:diagrams`; to fit, its last line says "the guard's scanner" and "the audit" for "the
+  edit guard's scanner" and "the codebase audit". **Nothing is loosened.** Sizes: the core law 90
+  lines, 13,800 characters before, 13,790 after; the code rules 53 lines, 8,588 characters, unchanged.
 - **18.3.0**: Every word is written for a reader whose English is a second language, and every
   reply tells a small story with a simple example, at the user's ask ("Your readers may have
   English as a second language, so use simple terms and avoid colloquialisms. Avoid Jargon at all

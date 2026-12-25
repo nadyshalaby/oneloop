@@ -1,0 +1,101 @@
+# The explorer: every control
+
+A page to walk through a big diagram, in the way dbdiagram and Azimutt work. It is for `erd`, `class` and
+`flow` specs; a `sequence` spec is refused with a clear message. It only shows: to change the model, change
+the spec and run `explore.mjs` again.
+
+A small story: Mona wants to know what a comment can be about. She types "subjectId", presses Enter, and the
+map moves to Comment. She clicks its `subjectId` field. It can point at two tables, so the panel lists Order
+and Product. She picks Order, and the path on top now says Comment, Order. One press on Back and she is at
+Comment again.
+
+## The parts of the page
+
+| Part | Where | What it holds |
+|---|---|---|
+| bar | top | the title and the buttons below |
+| trail | under the bar | Back, Forward, and the tables you followed, the current one in pink |
+| index | left | search, the counts, every area with its tables |
+| map | middle | tables, area frames and lines; "How to read and move" opens in its corner |
+| details | right, when a table is picked | where it points, what points at it, and what to do next |
+
+## The bar
+
+| Button | What it does |
+|---|---|
+| All fields, Keys only, Names only | how much each table shows; "Keys only" keeps the `PK` and `FK` fields |
+| Collapse areas | closes every area into one box each and shows them all; lines between two areas join into one with a count |
+| Show all | brings back every hidden table and closed area |
+| Reset | forgets everything moved, hidden or closed, and goes back to the first layout |
+| − and + | zoom in steps of 1.25, from 8% to 200% |
+| Fit | shows everything, never bigger than 100% |
+| Index | on narrow screens only: opens and closes the index |
+
+## The index
+
+| Do this | And this happens |
+|---|---|
+| type in the search box | tables first, then `Table.field`, at most 60; Enter opens the first one, Escape clears it |
+| click a table | the map moves to it, picks it and adds it to the trail |
+| click an area's name | folds or opens its list here, the map stays the same |
+| the box icon on an area | closes or opens that area on the map |
+| the eye icon | hides or shows one table, or the whole area |
+| Fold or open all | folds every list, or opens them all |
+
+## The map
+
+| Do this | And this happens |
+|---|---|
+| click a field with a link | goes to the table it points at; with several possible tables, lists them in the details panel |
+| click a table | picks it: its lines turn pink, tables it isn't linked to fade |
+| click an area's name, or a closed area | closes it, or opens it |
+| click the empty ground | lets go of the picked table |
+| drag a table | moves it; its lines follow |
+| drag an area's name | moves the whole area |
+| drag the ground, or the wheel or two fingers | moves the map |
+| pinch, or Ctrl or Cmd and the wheel | zooms where the pointer is |
+| hold the mouse still on a line | its two tables and its field, as a small tip |
+
+## The details panel
+
+| Button | What it does |
+|---|---|
+| Only this and its links | the focus view: this table in the middle, what it points at on the right, what points at it on the left; following a link moves the focus |
+| Back to the full map | leaves the focus view |
+| Show linked tables | brings back the hidden or closed tables that link to it |
+| Hide | takes it off the map |
+| Close | lets go of it, and leaves the focus view |
+| a line in "Points to", "Pointed at by" or "Other links" | follows it; the small words say how many rows, and "stored inside" for a dashed line |
+
+## Keys
+
+| Key | What it does |
+|---|---|
+| `/` | goes to the search box |
+| `[` and `]` | back and forward on the trail |
+| `0` | fit |
+| `+` or `=`, and `-` | zoom in and out |
+| `Escape` | lets go of the picked table; in the search box, clears it |
+| `Tab`, then `Enter` | every button, table, area and linked field works from the keyboard |
+
+## What it remembers
+
+- In this browser only: where tables were moved, what is hidden or closed, how much each table shows, and
+  the zoom. It is saved under the diagram's title (`erd-explorer:<title>` in the browser's storage), so two
+  diagrams with the same title share it. Give each its own title.
+- In the address: the picked table, as `#t-Order`. Send that address and the page opens at Order. The
+  browser's Back button steps back on the trail.
+- Nothing is sent anywhere. Google Fonts is the only outside address the page loads from.
+
+## Its files
+
+`<name>-explorer/index.html` holds the diagram's data; `app/` holds the style and the code, plain files with
+no build step. Browsers refuse code files on a page opened by a double click, so it needs `--serve` or a
+published page. `--serve` answers to this computer only.
+
+## Known limits
+
+- On the full map a curve can still pass behind a table. The focus view is the clear one.
+- For a `flow` spec every box is a rectangle, diamonds too, and a line shows its words only when one of its
+  boxes is picked. The drawing is the better picture of a flowchart; the explorer is for tables.
+- It can't save an edited model, and there is no undo for a drag except Reset.

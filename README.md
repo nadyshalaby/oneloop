@@ -49,6 +49,9 @@ That is the whole idea: one loop for every task, from a typo to a new feature.
 - **A user journeys page** anyone can follow. It walks through the real app, one person and one
   goal at a time, and tells each path as a story with pictures, problems, risks and advice.
   Screens that are not built yet are drawn as sketches and clearly marked.
+- **Diagrams you can share.** Ask for a picture of your database, a flowchart or a class diagram,
+  and you get a drawing with a link that opens in any browser. For a big database you also get a
+  page where you search a table, click a field to follow it, and step back along your path.
 - **A status line** at the bottom of Claude Code with the folder, the git branch, the model, how
   full the conversation is, and how much of your plan you have used.
 
@@ -60,6 +63,8 @@ That is the whole idea: one loop for every task, from a typo to a new feature.
 - For the user journeys skill: the same, or Node.js and Playwright on any other system. The file
   `skills/user-journeys/references/tools.md` names the tools it uses in Claude Code, OpenCode,
   Codex, Gemini CLI and Copilot CLI.
+- For the diagrams skill: Node.js 20 or later and npm. It installs its two packages by itself the
+  first time.
 
 ## How to install
 
@@ -141,6 +146,7 @@ These skills also start by themselves when they fit:
 | `oneloop:browser` | a page needs checking, a task needs a browser, or research is behind a login |
 | `oneloop:human-message` | you ask Claude to write or answer a message for someone |
 | `oneloop:user-journeys` | you ask for user journeys, flows, funnels or a tour of the app with pictures, for the whole project, one part or one feature, built or only planned |
+| `oneloop:diagrams` | you ask for a diagram, a picture of a database, a flowchart, or a way to browse how tables connect |
 
 ## Settings for your project
 
