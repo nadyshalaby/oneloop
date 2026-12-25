@@ -29,7 +29,7 @@ const placeOf = (box) => `left:${box.x}px;top:${box.y}px;width:${box.width}px;he
 
 export function framesMarkup(scene) {
   return [...scene.frames.values()]
-    .map((frame) => `<section class="frame" style="${placeOf(frame)}"><button type="button" class="frame-title" data-area="${escapeHtml(frame.group.id)}" title="Collapse ${escapeHtml(frame.group.label)}">${escapeHtml(frame.group.label)} <small>${frame.count}</small></button></section>`)
+    .map((frame) => `<section class="frame" data-frame="${escapeHtml(frame.group.id)}" style="${placeOf(frame)}"><button type="button" class="frame-title" data-area="${escapeHtml(frame.group.id)}" title="Collapse ${escapeHtml(frame.group.label)}">${escapeHtml(frame.group.label)} <small>${frame.count}</small></button></section>`)
     .join('');
 }
 

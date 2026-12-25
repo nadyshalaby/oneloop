@@ -34,8 +34,8 @@ export class CanvasGestures {
   movedIds(target) {
     const card = target.closest('[data-id]');
     if (card) return [card.dataset.id];
-    const area = target.closest('[data-area]');
-    return area ? this.navigator.index.members.get(area.dataset.area) : [];
+    const areaId = target.closest('[data-area]')?.dataset.area ?? target.closest('[data-frame]')?.dataset.frame;
+    return this.navigator.index.members.get(areaId) ?? [];
   }
 
   press(event) {

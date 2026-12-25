@@ -53,8 +53,8 @@ Comment again.
 | click an area's name, or a closed area | closes it, or opens it |
 | click the empty ground | lets go of the picked table |
 | drag a table | moves it; its lines follow |
-| drag an area's name | moves the whole area |
-| drag the ground, or the wheel or two fingers | moves the map |
+| drag an area's name, or the empty space in its box | moves the whole area |
+| drag the ground outside the boxes, or the wheel or two fingers | moves the map |
 | pinch, or Ctrl or Cmd and the wheel | zooms where the pointer is |
 | hold the mouse still on a line | its two tables and its field, as a small tip |
 

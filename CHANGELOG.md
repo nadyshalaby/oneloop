@@ -2,6 +2,11 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **18.5.1**: In the diagrams explorer an area can be dragged by its whole box, at the user's ask ("The
+  group box can't be dragged from its body, it's draggable only from its handle label"). Before, the
+  empty space in the box moved the map; now the ground outside the boxes, the wheel or two fingers do.
+  A click there still only lets go of the picked table. **Nothing is loosened.** Both law files are
+  unchanged: the core law 13,799 characters, the code rules 8,588.
 - **18.5.0**: Diagrams say what each column means, at the user's ask ("I want to put info icons next to
   columns names to give me short description about the column and exmaples of its values, the columns
   types shall show possible values it can be assigned e.g enums or options columns. and the skill
