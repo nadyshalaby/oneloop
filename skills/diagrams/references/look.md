@@ -19,7 +19,7 @@ beside it, the file wins and this page is wrong.
 | dashed line or box | spec, `edges[].dashed`, `nodes[].dashed` | `true` | off |
 | the text under the drawing | spec, `legend` | your own lines | one per kind, for `erd` and `class` |
 | light or dark | explorer only | follows the reader's system; `<html data-theme="light">` or `"dark"` fixes it | the system's |
-| brand colours of the explorer | the `:root` block of the one CSS file in `<name>-explorer/app/` | any CSS colour in `light-dark(light, dark)` | the sea map below |
+| brand colours of the explorer | the `:root` block of the style at the top of `<name>.html` | any CSS colour in `light-dark(light, dark)` | the sea map below |
 
 Keep the default look unless the user asks for another. `explore.mjs` writes the explorer's files again on
 every run, so a theme changed by hand has to be put back after each run. The drawing has no dark version

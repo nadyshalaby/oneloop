@@ -15,7 +15,7 @@ One spec gives two results:
 | Result | For | Made by |
 |---|---|---|
 | **the drawing**, `<name>.excalidraw` and a link | every diagram; friends open the link and can change their own copy | `render.mjs`, then `share.mjs` |
-| **the explorer**, a folder with a web page | 15 or more boxes, or when the user wants to search, follow or close parts | `explore.mjs` |
+| **the explorer**, `<name>.html`, one file that holds everything | 15 or more boxes, or when the user wants to search, follow or close parts | `explore.mjs` |
 
 Read the page you need: `references/spec-format.md` for the spec and every option in it,
 `references/look.md` for colours, fonts, sizes and theme options, `references/explorer.md` for every button,
@@ -55,7 +55,7 @@ Start each command with where they are, since the shell forgets it:
 | `node "$S/ts-erd.mjs" <folder or .ts files> [--hints h.json] [--samples rows.json] [--out name.diagram.json]` | TypeScript types to an ERD spec, with the values each column may hold and its comment |
 | `node "$S/render.mjs" <name>.diagram.json [out]` | spec to drawing; prints the boxes, lines and size, or every mistake in the spec at once |
 | `node "$S/share.mjs" <name>.excalidraw` | locks the drawing, uploads it, reads it back to prove it opens, prints the link last |
-| `node "$S/explore.mjs" <name>.diagram.json [folder] [--serve [port]]` | spec to explorer, in `<name>-explorer/`; `--serve` opens it at `http://127.0.0.1:5199/` until you stop it |
+| `node "$S/explore.mjs" <name>.diagram.json [page.html] [--serve [port]]` | spec to explorer, one file, `<name>.html`; `--serve` also opens it at `http://127.0.0.1:5199/` until you stop it |
 | `node "$S/summarize.mjs" <name>.excalidraw [--full]` | says in plain text what a drawing holds |
 | `$S/browser-preview.mjs` | puts a drawing on excalidraw.com to look at it, with no upload; run by the browser skill |
 
@@ -86,9 +86,11 @@ Start each command with where they are, since the shell forgets it:
 4. **Share it** with `share.mjs`. It must print `checked: the link opens and holds all N elements`. Anything
    else is a failure: tell the user, and give them the file.
 5. **Make the explorer** when the diagram is big or the user wants to browse it. Serve it, open it in the
-   browser, follow one field, open the i beside one, and look at it in light and dark. To give it to others, publish `index.html` and
-   every file in `app/` as one private page. When publishing says a file can't be attached, ask the user to
-   add the folder to the session (`/add-dir <folder>` in Claude Code); don't copy the files somewhere else.
+   browser, follow one field, open the i beside one, and look at it in light and dark. To give it to others,
+   send the `.html` file: it opens with a double click. The page's Export button also saves it as a PDF, a
+   PNG or an SVG, for people who only want to look. For a link, publish the same file as a private page. When
+   publishing says it can't be attached, ask the user to add its folder to the session (`/add-dir <folder>`
+   in Claude Code); don't copy it somewhere else.
 6. **Hand over** the link, the files, and a few plain lines: what the diagram shows, and what you couldn't
    work out. In a repository, also put the link and the commands in a README beside the files.
 
@@ -114,7 +116,8 @@ fill the whole conversation.
   faint lines made it a poster of 3,600 x 4,000 px.
 - Straight lines between areas ran through boxes and hid the text, so now they go around.
 - Lines from a table to itself came out as long diagonals; now each is a small hook on its own corner.
-- An explorer opened with a double click stays empty: use `--serve`.
+- Before 18.6.0 the explorer was a folder, `<name>-explorer/`, that stayed empty on a double click. Now it is
+  one file: delete the old folder when you draw it again.
 - Two explorers with the same title share their saved layout: give each its own title.
 
 The first version started from the excalidraw skill of softaworks/agent-toolkit (MIT).

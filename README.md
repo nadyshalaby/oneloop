@@ -51,7 +51,8 @@ That is the whole idea: one loop for every task, from a typo to a new feature.
   Screens that are not built yet are drawn as sketches and clearly marked.
 - **Diagrams you can share.** Ask for a picture of your database, a flowchart or a class diagram,
   and you get a drawing with a link that opens in any browser. For a big database you also get a
-  page where you search a table, click a field to follow it, and step back along your path.
+  page where you search a table, click a field to follow it, and step back along your path. That
+  page is one file you can send, and it saves itself as a PDF or a picture too.
 - **A status line** at the bottom of Claude Code with the folder, the git branch, the model, how
   full the conversation is, and how much of your plan you have used.
 

@@ -26,9 +26,10 @@ Comment again.
 | All fields, Keys only, Names only | how much each table shows; "Keys only" keeps the `PK` and `FK` fields |
 | Collapse areas | closes every area into one box each and shows them all; lines between two areas join into one with a count |
 | Show all | brings back every hidden table and closed area |
-| Reset | forgets everything moved, hidden or closed, and goes back to the first layout |
+| Reset | forgets everything moved, hidden or closed, and goes back to how the page came |
 | − and + | zoom in steps of 1.25, from 8% to 200% |
 | Fit | shows everything, never bigger than 100% |
+| Export | saves the page or a picture of the map (see Export) |
 | Index | on narrow screens only: opens and closes the index |
 
 ## The index
@@ -77,7 +78,7 @@ Comment again.
 | `[` and `]` | back and forward on the trail |
 | `0` | fit |
 | `+` or `=`, and `-` | zoom in and out |
-| `Escape` | closes an open info box; else lets go of the picked table; in the search box, clears it |
+| `Escape` | closes the Export menu or an open info box; else lets go of the picked table; in the search box, clears it |
 | `Tab`, then `Enter` | every button, table, area and linked field works from the keyboard |
 
 ## What it remembers
@@ -89,11 +90,30 @@ Comment again.
   browser's Back button steps back on the trail.
 - Nothing is sent anywhere. Google Fonts is the only outside address the page loads from.
 
-## Its files
+## Export
 
-`<name>-explorer/index.html` holds the diagram's data; `app/` holds the style and the code, plain files with
-no build step. Browsers refuse code files on a page opened by a double click, so it needs `--serve` or a
-published page. `--serve` answers to this computer only.
+The Export button has four choices. Each one saves a file named after the title.
+
+| Choice | What you get |
+|---|---|
+| Web page | this page as one `.html` file, with the tables where they are now; everything still works in it |
+| PDF | one big page |
+| Picture (PNG) | twice the size on screen, a little less for a very big map |
+| Drawing (SVG) | stays sharp at any size, with its letters inside |
+
+- The PDF, PNG and SVG show what the map shows now: hidden tables stay out, closed areas stay closed, the focus
+  view shows only its tables, and the colours are the light or dark ones you see. The picked table isn't marked.
+- The web page still holds hidden tables: the reader can show them again. To keep a table from somebody, take
+  it out of the spec and build the page again.
+- Whoever opens the web page starts with your layout, and Reset goes back to it. A reader who already moved
+  tables in a page with the same title keeps their own layout until they press Reset.
+- The PDF holds a picture, so its text can't be searched or copied.
+- Offline, a picture uses standard letters, and the menu says so.
+
+## Its file
+
+`<name>.html` holds the diagram, the style and the code, so it opens with a double click and can be sent as it
+is. `explore.mjs` joins it from `scripts/explorer/`. `--serve` shows it at an address on this computer only.
 
 ## Known limits
 

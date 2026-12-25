@@ -1,6 +1,6 @@
 {
   "name": "oneloop",
-  "version": "18.5.2",
+  "version": "18.6.0",
   "description": "One loop for every task in Claude Code, code first: scope, edit, check, commit. An always-on engineering law, guards as hooks (risk zones, scope, checklist, code rules), a hidden, gitignored `.oneloop-todos/TODO.md` checklist, typed commands, a real-Chrome browser skill, a user journeys page with screenshots, and diagrams with a share link.",
   "author": {
     "name": "nadyshalaby"

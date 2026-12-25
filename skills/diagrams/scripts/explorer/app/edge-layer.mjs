@@ -49,8 +49,12 @@ function lineMarkup(line, selected) {
   return `<g class="line ${look}${line.edge.isDashed ? ' dashed' : ''}"><path class="hit" d="${path}"><title>${escapeHtml(title)}</title></path><path d="${path}"${ends}/>${label}</g>`;
 }
 
-/** Draws every visible line into the svg; hot ones (the picked table's) go last, on top. */
-export function drawLines(svg, lines, selected) {
+/** The SVG for every visible line; hot ones (the picked table's) go last, on top. */
+export function linesMarkup(lines, selected) {
   const ordered = [...lines].sort((first, second) => (lookOf(first, selected) === 'hot' ? 1 : 0) - (lookOf(second, selected) === 'hot' ? 1 : 0));
-  svg.innerHTML = `<defs>${markerDefs()}</defs>${ordered.map((line) => lineMarkup(line, selected)).join('')}`;
+  return `<defs>${markerDefs()}</defs>${ordered.map((line) => lineMarkup(line, selected)).join('')}`;
+}
+
+export function drawLines(svg, lines, selected) {
+  svg.innerHTML = linesMarkup(lines, selected);
 }

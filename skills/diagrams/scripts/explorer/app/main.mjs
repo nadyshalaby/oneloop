@@ -1,6 +1,7 @@
 import { CanvasGestures } from './canvas-gestures.mjs';
 import { CanvasView } from './canvas-view.mjs';
 import { DetailsView } from './details-view.mjs';
+import { ExportMenu } from './export-menu.mjs';
 import { ExplorerStore } from './explorer-store.mjs';
 import { GraphIndex } from './graph-index.mjs';
 import { Navigator } from './navigator.mjs';
@@ -33,10 +34,15 @@ function wireToolbar(parts) {
   });
 }
 
-function wireKeys({ navigator, canvas, sidebar }) {
+function wireKeys({ navigator, canvas, sidebar, exportMenu }) {
+  const letGo = () => {
+    if (exportMenu.isOpen) exportMenu.close();
+    else if (canvas.fieldInfo.pinned) canvas.fieldInfo.close();
+    else navigator.clear();
+  };
   const presses = {
     '/': () => sidebar.search.focus(),
-    Escape: () => (canvas.fieldInfo.pinned ? canvas.fieldInfo.close() : navigator.clear()),
+    Escape: letGo,
     '+': () => canvas.zoomBy(ZOOM_STEP),
     '=': () => canvas.zoomBy(ZOOM_STEP),
     '-': () => canvas.zoomBy(1 / ZOOM_STEP),
@@ -61,12 +67,12 @@ function wireHash({ store, navigator }) {
 function start(restored) {
   const diagram = JSON.parse(byId('diagram').textContent);
   const index = new GraphIndex(diagram);
-  const store = new ExplorerStore(`erd-explorer:${diagram.title}`, restored ?? {});
+  const store = new ExplorerStore(`erd-explorer:${diagram.title}`, restored ?? {}, diagram.layout);
   const canvas = new CanvasView(byId('map'), store, index);
   const navigator = new Navigator(store, index, canvas);
   const sidebar = new SidebarView(document, store, navigator);
   const views = [canvas, sidebar, new DetailsView(byId('details'), store, navigator), new TrailView(byId('trail'), store, navigator)];
-  const parts = { store, navigator, canvas, sidebar, gestures: new CanvasGestures(canvas, store, navigator) };
+  const parts = { store, navigator, canvas, sidebar, gestures: new CanvasGestures(canvas, store, navigator), exportMenu: new ExportMenu(byId('export'), store, canvas) };
   canvas.onZoom = (zoom) => { byId('zoom-level').textContent = `${Math.round(zoom * 100)}%`; };
   store.subscribe(() => {
     for (const view of views) view.draw();

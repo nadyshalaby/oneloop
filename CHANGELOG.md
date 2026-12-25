@@ -2,6 +2,15 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **18.6.0**: The diagrams explorer is one file you can send, at the user's ask ("I need to export the
+  ERD in one contained file ... and add this capability to ... the oneloop plugin then ship them, i can
+  share in different formats"). **`explore.mjs`** writes `<name>.html` with the diagram, the style and
+  the code inside, and it opens with a double click; before, it wrote a folder that stayed empty without
+  a server. A new **Export** button saves the page with the tables where they are now, or what the map
+  shows as a PDF, a PNG or an SVG, in the light or dark look on screen and with its letters inside. The
+  guides say what each file holds, and that a hidden table is still inside the web page. An old
+  `<name>-explorer/` folder can be deleted. **Nothing is loosened.** Both law files are unchanged: the
+  core law 13,799 characters, the code rules 8,588.
 - **18.5.2**: In the diagrams explorer an area is dragged by its name or the edges of its box only, at
   the user's ask ("Make the draggable handle only locked to the group box label and edges not the empty
   space"). The empty space in the box moves the map again, as before 18.5.1. The edge is easy to hit at

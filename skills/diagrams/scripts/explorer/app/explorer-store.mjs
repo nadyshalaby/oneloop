@@ -13,14 +13,12 @@ function readSaved(storageKey) {
  * level, the view, the picked table and the trail. Layout choices are kept in this browser only.
  */
 export class ExplorerStore {
-  constructor(storageKey, restored) {
+  constructor(storageKey, restored, startLayout = {}) {
     const saved = readSaved(storageKey);
+    this.startLayout = startLayout;
     this.storageKey = storageKey;
     this.listeners = [];
-    this.positions = saved.positions ?? {};
-    this.hidden = new Set(saved.hidden ?? []);
-    this.collapsed = new Set(saved.collapsed ?? []);
-    this.detail = saved.detail ?? 'all';
+    this.arrange({ ...startLayout, ...saved });
     this.view = saved.view ?? null;
     this.selected = restored.selected ?? null;
     this.pickedRow = -1;
@@ -40,8 +38,20 @@ export class ExplorerStore {
     for (const listener of this.listeners) listener(this);
   }
 
+  /** Where tables sit, what is hidden or closed, and how much each table shows. */
+  layout() {
+    return { positions: this.positions, hidden: [...this.hidden], collapsed: [...this.collapsed], detail: this.detail };
+  }
+
+  arrange({ positions = {}, hidden = [], collapsed = [], detail = 'all' }) {
+    this.positions = { ...positions };
+    this.hidden = new Set(hidden);
+    this.collapsed = new Set(collapsed);
+    this.detail = detail;
+  }
+
   save() {
-    const saved = { positions: this.positions, hidden: [...this.hidden], collapsed: [...this.collapsed], detail: this.detail, view: this.view };
+    const saved = { ...this.layout(), view: this.view };
     try {
       localStorage.setItem(this.storageKey, JSON.stringify(Object.fromEntries(SAVED_KEYS.map((key) => [key, saved[key]]))));
     } catch (error) {
@@ -53,13 +63,10 @@ export class ExplorerStore {
     return { selected: this.selected, trail: this.trail, query: this.query };
   }
 
-  /** Forgets every layout choice and goes back to the drawing's own positions. */
+  /** Forgets every layout choice and goes back to how the page came. */
   reset() {
     this.update((store) => {
-      store.positions = {};
-      store.hidden = new Set();
-      store.collapsed = new Set();
-      store.detail = 'all';
+      store.arrange(store.startLayout);
       store.view = null;
       store.focus = null;
     });

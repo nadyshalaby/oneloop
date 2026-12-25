@@ -6,7 +6,8 @@
 <meta name="claude:search" content="{{summary}}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="app/style.css">
+<style>
+{{style}}</style>
 </head>
 <body>
 <header class="bar">
@@ -28,6 +29,16 @@
     <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
     <button type="button" id="fit">Fit</button>
   </div>
+  <details class="export" id="export">
+    <summary>Export</summary>
+    <div class="export-menu">
+      <button type="button" data-format="html">Web page<small>One file. Opens with a double click, and search, links and dragging still work.</small></button>
+      <button type="button" data-format="pdf">PDF<small>One big page with what the map shows now.</small></button>
+      <button type="button" data-format="png">Picture (PNG)<small>For a chat or a document.</small></button>
+      <button type="button" data-format="svg">Drawing (SVG)<small>Stays sharp at any size.</small></button>
+      <output></output>
+    </div>
+  </details>
 </header>
 <nav class="trail" id="trail" aria-label="The path you followed"></nav>
 <div class="desk">
@@ -45,6 +56,8 @@
   <aside class="details" id="details" aria-label="Picked table" hidden></aside>
 </div>
 <script type="application/json" id="diagram">{{diagram}}</script>
-<script type="module" src="app/main.mjs"></script>
+<script type="module">
+{{script}}
+</script>
 </body>
 </html>
