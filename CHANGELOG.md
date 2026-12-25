@@ -16,7 +16,7 @@ One entry per version, newest first. The README says what the setup is now; this
   replaces the user's own `excalidraw` skill, which began from softaworks/agent-toolkit's (MIT). **The
   law** names `:diagrams`; to fit, its last line says "the guard's scanner" and "the audit" for "the
   edit guard's scanner" and "the codebase audit". **Nothing is loosened.** Sizes: the core law 90
-  lines, 13,800 characters before, 13,790 after; the code rules 53 lines, 8,588 characters, unchanged.
+  lines, 13,800 characters before, 13,799 after; the code rules 53 lines, 8,588 characters, unchanged.
 - **18.3.0**: Every word is written for a reader whose English is a second language, and every
   reply tells a small story with a simple example, at the user's ask ("Your readers may have
   English as a second language, so use simple terms and avoid colloquialisms. Avoid Jargon at all
