@@ -7,6 +7,7 @@ export const PICTURE = {
   SIDE_X: 12,
   TITLE_X: 14,
   TYPE_GAP: 14,
+  ROW_BASE: 4.5,
 };
 
 /** Twice the size on screen, unless that is more than browsers let a canvas hold. */

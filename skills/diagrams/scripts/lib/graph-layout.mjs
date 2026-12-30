@@ -1,6 +1,8 @@
 import { loadPackage } from './runtime-packages.mjs';
 
 const AREA_PREFIX = 'area::';
+/** Tables need room for the ends and curves of many lines; the other kinds read better close together. */
+const RANK_GAP = { erd: 120, class: 90, flow: 60 };
 
 export const edgeName = (index) => `edge-${index}`;
 export const topLeftOf = (laidOut) => ({ x: laidOut.x - laidOut.width / 2, y: laidOut.y - laidOut.height / 2 });
@@ -44,7 +46,7 @@ export function layoutGraph(diagram, sizes) {
     edges: diagram.edges.map((edge, index) => ({ edge, index })),
     parents: diagram.nodes.filter((node) => node.group).map((node) => [node.id, AREA_PREFIX + node.group]),
   };
-  const graph = runDagre(parts, sizes, { rankdir: diagram.direction, nodesep: 60, ranksep: 120, edgesep: 24, marginx: 40, marginy: 40 });
+  const graph = runDagre(parts, sizes, { rankdir: diagram.direction, nodesep: 60, ranksep: RANK_GAP[diagram.kind], edgesep: 24, marginx: 40, marginy: 40 });
   return {
     nodes: new Map(diagram.nodes.map((node) => [node.id, topLeftOf(graph.node(node.id))])),
     groups: new Map(usedGroups(diagram).map((group) => [group.id, boundsOf(graph.node(AREA_PREFIX + group.id))])),

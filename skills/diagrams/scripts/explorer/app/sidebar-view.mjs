@@ -52,7 +52,7 @@ export class SidebarView {
   hitsMarkup() {
     const hits = this.navigator.index.search(this.store.query, MAX_HITS);
     this.count.textContent = hits.length === MAX_HITS ? `First ${MAX_HITS} matches` : `${hits.length} match${hits.length === 1 ? '' : 'es'}`;
-    if (hits.length === 0) return '<li class="empty">No table or field has that name.</li>';
+    if (hits.length === 0) return '<li class="empty">Nothing here has that name.</li>';
     return hits.map((hit) => `<li><button type="button" class="name" data-hit data-action="follow" data-table="${escapeHtml(hit.id)}">${escapeHtml(hit.text)}</button></li>`).join('');
   }
 
@@ -64,7 +64,7 @@ export class SidebarView {
     }
     const loose = diagram.nodes.filter((node) => !node.group);
     const hiddenCount = this.store.hidden.size;
-    this.count.textContent = `${diagram.nodes.length} tables, ${diagram.edges.length} lines${hiddenCount > 0 ? `, ${hiddenCount} hidden` : ''}`;
+    this.count.textContent = `${this.navigator.index.countOf(diagram.nodes.length)},${diagram.edges.length} lines${hiddenCount > 0 ? `, ${hiddenCount} hidden` : ''}`;
     this.list.innerHTML = diagram.groups.map((group) => this.areaMarkup(group)).join('') + loose.map((node) => tableMarkup(node, this.store)).join('');
   }
 

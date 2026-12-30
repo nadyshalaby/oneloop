@@ -8,7 +8,9 @@ export function visibleRows(node, detail) {
   return indexed;
 }
 
+/** A shape (a box with only a title) brings its own height; a card is as tall as the rows it shows. */
 export function cardHeight(node, detail) {
+  if (node.height) return node.height;
   const count = visibleRows(node, detail).length;
   return CARD.HEADER + (count > 0 ? count * CARD.ROW + 2 * CARD.PAD : 0);
 }

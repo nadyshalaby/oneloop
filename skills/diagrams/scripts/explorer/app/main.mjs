@@ -34,6 +34,14 @@ function wireToolbar(parts) {
   });
 }
 
+/** Takes away the buttons this diagram has no use for: no areas to close, or no fields to show less of. */
+function fitToolbar({ groups, nodes }) {
+  byId('detail').hidden = nodes.every((node) => node.rows.length === 0);
+  byId('detail').querySelector('[data-detail="keys"]').hidden = !nodes.some((node) => node.rows.some((row) => row.key));
+  byId('collapse-all').hidden = groups.length === 0;
+  byId('fold-all').hidden = groups.length === 0;
+}
+
 function wireKeys({ navigator, canvas, sidebar, exportMenu }) {
   const letGo = () => {
     if (exportMenu.isOpen) exportMenu.close();
@@ -78,6 +86,7 @@ function start(restored) {
     for (const view of views) view.draw();
     for (const button of byId('detail').children) button.setAttribute('aria-pressed', String(button.dataset.detail === store.detail));
   });
+  fitToolbar(diagram);
   wireToolbar(parts);
   wireKeys(parts);
   store.update(() => {});

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Reads TypeScript model types and writes an ERD diagram spec for render.mjs.
+ * Reads TypeScript model types and writes an ERD diagram spec for explore.mjs.
  * usage: node ts-erd.mjs <folder or .ts files...> [--hints hints.json] [--samples rows.json] [--out name.diagram.json]
  * A folder means every .ts file in it (not .d.ts, tests or specs). Hints:
  * { "title", "direction", "exclude": [types], "include": [types without an id that are tables],

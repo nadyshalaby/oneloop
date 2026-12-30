@@ -49,10 +49,10 @@ That is the whole idea: one loop for every task, from a typo to a new feature.
 - **A user journeys page** anyone can follow. It walks through the real app, one person and one
   goal at a time, and tells each path as a story with pictures, problems, risks and advice.
   Screens that are not built yet are drawn as sketches and clearly marked.
-- **Diagrams you can share.** Ask for a picture of your database, a flowchart or a class diagram,
-  and you get a drawing with a link that opens in any browser. For a big database you also get a
-  page where you search a table, click a field to follow it, and step back along your path. That
-  page is one file you can send, and it saves itself as a PDF or a picture too.
+- **Diagrams you can share.** Ask for a picture of your database, a flowchart, a class diagram, or
+  who sends what to whom, and you get one page file that opens with a double click. You search a
+  box, click it to see its lines, and step back along your path. It is built from scratch on your
+  computer, with no drawing site, and it saves itself as a PDF or a picture too.
 - **A status line** at the bottom of Claude Code with the folder, the git branch, the model, how
   full the conversation is, and how much of your plan you have used.
 

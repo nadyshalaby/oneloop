@@ -1,17 +1,20 @@
 {
-  "title": "Making a share link",
+  "title": "Signing in with an emailed code",
   "kind": "sequence",
   "participants": [
-    { "id": "you", "title": "You" },
-    { "id": "script", "title": "share.mjs" },
-    { "id": "server", "title": "excalidraw.com" }
+    { "id": "person", "title": "Person", "color": "orange" },
+    { "id": "web", "title": "Web page" },
+    { "id": "api", "title": "API", "about": "Checks the code and starts the session." },
+    { "id": "mail", "title": "Mail service", "color": "green" }
   ],
   "messages": [
-    { "from": "you", "to": "script", "label": "node share.mjs file" },
-    { "from": "script", "to": "script", "label": "zip + encrypt" },
-    { "from": "script", "to": "server", "label": "POST locked bytes" },
-    { "from": "server", "to": "script", "label": "id", "dashed": true },
-    { "from": "script", "to": "server", "label": "GET id (read back)" },
-    { "from": "script", "to": "you", "label": "link with #key", "dashed": true }
+    { "from": "person", "to": "web", "label": "types the email address" },
+    { "from": "web", "to": "api", "label": "send a code" },
+    { "from": "api", "to": "api", "label": "make a code, keep it scrambled" },
+    { "from": "api", "to": "mail", "label": "email the code" },
+    { "from": "mail", "to": "person", "label": "the code", "dashed": true },
+    { "from": "person", "to": "web", "label": "types the code" },
+    { "from": "web", "to": "api", "label": "check the code" },
+    { "from": "api", "to": "web", "label": "signed in", "dashed": true }
   ]
 }

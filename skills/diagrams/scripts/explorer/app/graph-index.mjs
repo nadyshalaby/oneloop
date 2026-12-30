@@ -14,6 +14,12 @@ export class GraphIndex {
     this.members = new Map(diagram.groups.map((group) => [group.id, diagram.nodes.filter((node) => node.group === group.id).map((node) => node.id)]));
   }
 
+  /** "3 tables", "1 class": a count with the word this kind of diagram uses. */
+  countOf(count) {
+    const { one, many } = this.diagram.noun;
+    return `${count} ${count === 1 ? one : many}`;
+  }
+
   otherEnd(edge, id) {
     return edge.from === id ? edge.to : edge.from;
   }

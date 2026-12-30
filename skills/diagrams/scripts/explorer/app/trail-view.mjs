@@ -23,7 +23,9 @@ export class TrailView {
       return `<li><button type="button" class="step" data-step="${position}"${position === at ? ' aria-current="step"' : ''}>${escapeHtml(title)}</button></li>`;
     });
     const walk = (position, label) => `<button type="button" class="walk" data-step="${position}"${ids[position] ? '' : ' disabled'}>${label}</button>`;
-    const path = steps.length > 0 ? `<ol>${steps.join('')}</ol>` : '<p>Pick a table, then click a field to follow it. Your path shows here.</p>';
+    const { kind, noun } = this.navigator.index.diagram;
+    const hint = `Pick a ${noun.one}${kind === 'erd' ? ', then click a field to follow it' : ' to see its lines'}. Your path shows here.`;
+    const path = steps.length > 0 ? `<ol>${steps.join('')}</ol>` : `<p>${hint}</p>`;
     this.root.innerHTML = `${walk(at - 1, 'Back')}${walk(at + 1, 'Forward')}${path}`;
     this.root.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }

@@ -1,8 +1,8 @@
-# The explorer: every control
+# The page: every control
 
-A page to walk through a big diagram, in the way dbdiagram and Azimutt work. It is for `erd`, `class` and
-`flow` specs; a `sequence` spec is refused with a clear message. It only shows: to change the model, change
-the spec and run `explore.mjs` again.
+A page to look at a diagram and walk through it. It works for every kind; "table" below is a box, a class or a
+participant in the other kinds, and buttons a diagram has no use for are left out. It only shows: to change the
+model, change the spec and run `explore.mjs` again.
 
 A small story: Mona wants to know what a comment can be about. She types "subjectId", presses Enter, and the
 map moves to Comment. She clicks its `subjectId` field. It can point at two tables, so the panel lists Order
@@ -68,7 +68,7 @@ Comment again.
 | Show linked tables | brings back the hidden or closed tables that link to it |
 | Hide | takes it off the map |
 | Close | lets go of it, and leaves the focus view |
-| a line in "Points to", "Pointed at by" or "Other links" | follows it; the small words say how many rows, and "stored inside" for a dashed line |
+| a line in "Points to", "Pointed at by", "Other links" or "Lines" | follows it; in a database the small words say how many rows, and "stored inside" for a dashed line |
 
 ## Keys
 
@@ -117,7 +117,9 @@ is. `explore.mjs` joins it from `scripts/explorer/`. `--serve` shows it at an ad
 
 ## Known limits
 
-- On the full map a curve can still pass behind a table. The focus view is the clear one.
-- For a `flow` spec every box is a rectangle, diamonds too, and a line shows its words only when one of its
-  boxes is picked. The drawing is the better picture of a flowchart; the explorer is for tables.
+- In a database a curve can still pass behind a table. The focus view is the clear one.
+- In a flowchart or class diagram a line goes around the boxes as long as its two boxes stand where they were
+  placed. After a drag it is a plain curve; Reset brings the way around back.
+- A sequence diagram has no "Only this and its links": each message keeps the height of its turn. Dragging a
+  participant sideways works; its messages follow.
 - It can't save an edited model, and there is no undo for a drag except Reset.

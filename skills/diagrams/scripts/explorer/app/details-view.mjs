@@ -16,7 +16,8 @@ function countWords(edge, other) {
 }
 
 function linkMarkup(link, text, isPicked) {
-  const kind = [link.edge.isDashed ? 'stored inside' : '', countWords(link.edge, link.other)].filter(Boolean).join(', ');
+  const isInside = link.edge.isDashed && !link.edge.endHead?.startsWith('arrow');
+  const kind = [isInside ? 'stored inside' : '',countWords(link.edge, link.other)].filter(Boolean).join(', ');
   return `<li><button type="button" class="link${isPicked ? ' picked' : ''}" data-follow="${escapeHtml(link.other)}"><span>${text}</span><small>${escapeHtml(kind)}</small></button></li>`;
 }
 
@@ -41,16 +42,20 @@ export class DetailsView {
     const titleOf = (id) => escapeHtml(index.nodes.get(id).title);
     const pointsTo = links.pointsTo.map((link) => linkMarkup(link, `${escapeHtml(link.edge.label)} → <b>${titleOf(link.other)}</b>`, pickedEdges.has(link.edge)));
     const pointedAtBy = links.pointedAtBy.map((link) => linkMarkup(link, `<b>${titleOf(link.other)}</b>.${escapeHtml(link.edge.label)}`, false));
-    const other = links.other.map((link) => linkMarkup(link, `${escapeHtml(link.edge.label || 'linked to')} <b>${titleOf(link.other)}</b>`, false));
-    const area = index.diagram.groups.find((group) => group.id === node.group);
+    const other = links.other.map((link) => linkMarkup(link, `${link.edge.from === node.id ? 'to' : 'from'} <b>${titleOf(link.other)}</b>${link.edge.label ? `: ${escapeHtml(link.edge.label)}` : ''}`, false));
+    const { groups, kind, noun } = index.diagram;
+    const area = groups.find((group) => group.id === node.group);
     const isFocused = Boolean(this.store.focus);
+    const facts = [area?.label ?? '', node.rows.length > 0 ? `${node.rows.length} ${kind === 'erd' ? 'field' : 'line'}${node.rows.length === 1 ? '' : 's'}` : '', node.isDashed && kind === 'erd' ? 'stored inside another table' : ''].filter(Boolean);
+    // A message keeps its turn, so a sequence diagram has no view of one participant alone
+    const focus = kind === 'sequence' ? '' : `<button type="button" class="${isFocused ? '' : 'main'}" data-do="focus">${isFocused ? 'Back to the full map' : 'Only this and its links'}</button>`;
     this.root.innerHTML = `
-      <header><div><h2>${escapeHtml(node.title)}</h2><p>${escapeHtml(area?.label ?? 'No area')}, ${node.rows.length} field${node.rows.length === 1 ? '' : 's'}${node.isDashed ? ', stored inside another table' : ''}</p></div><button type="button" data-do="close" aria-label="Close">Close</button></header>
+      <header><div><h2>${escapeHtml(node.title)}</h2><p>${escapeHtml(facts.join(', '))}</p></div><button type="button" data-do="close" aria-label="Close">Close</button></header>
       ${node.about ? `<p class="about">${escapeHtml(node.about)}</p>` : ''}
-      <div class="actions"><button type="button" class="${isFocused ? '' : 'main'}" data-do="focus">${isFocused ? 'Back to the full map' : 'Only this and its links'}</button>${isFocused ? '' : '<button type="button" data-do="neighbours">Show linked tables</button><button type="button" data-do="hide">Hide</button>'}</div>
+      <div class="actions">${focus}${isFocused ? '' : `<button type="button" data-do="neighbours">Show linked ${noun.many}</button><button type="button" data-do="hide">Hide</button>`}</div>
       ${pickedEdges.size > 1 ? `<p class="hint">This field can point at ${pickedEdges.size} tables. Pick one below.</p>` : ''}
-      ${section('Points to', pointsTo)}${section('Pointed at by', pointedAtBy)}${section('Other links', other)}
-      ${pointsTo.length + pointedAtBy.length + other.length === 0 ? '<p class="hint">No lines to or from this table.</p>' : ''}`;
+      ${section('Points to', pointsTo)}${section('Pointed at by', pointedAtBy)}${section(kind === 'erd' ? 'Other links' : 'Lines', other)}
+      ${pointsTo.length + pointedAtBy.length + other.length === 0 ? `<p class="hint">No lines to or from this ${noun.one}.</p>` : ''}`;
   }
 
   click(event) {

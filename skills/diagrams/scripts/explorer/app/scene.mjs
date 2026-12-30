@@ -5,6 +5,8 @@ const FRAME_PAD = 26;
 const CHIP = { width: 230, height: 58 };
 /** With every area collapsed the boxes move closer together, so they are readable on one screen. */
 const CHIPS_ONLY_SPREAD = 1 / 2.6;
+/** The loop of a message to itself, before its words start. */
+const LOOP_ROOM = 56;
 
 export const positionOf = (store, node) => (store.focus ? store.focus.positions[node.id] : store.positions[node.id]) ?? { x: node.x, y: node.y };
 export const chipIdOf = (groupId) => `area:${groupId}`;
@@ -59,9 +61,22 @@ export function buildScene(store, index) {
 }
 
 function rowCentre(end, rowIndex, detail) {
-  if (end.isChip) return end.box.y + end.box.height / 2;
+  if (end.isChip || end.box.node.height) return end.box.y + end.box.height / 2;
   const shown = visibleRows(end.box.node, detail).findIndex((row) => row.index === rowIndex);
   return shown < 0 ? end.box.y + CARD.HEADER / 2 : end.box.y + CARD.HEADER + CARD.PAD + (shown + 0.5) * CARD.ROW;
+}
+
+/** A box that stands where the layout put it, at the size the layout knew. */
+function isInPlace(end, store) {
+  const { node, x, y } = end.box;
+  return !store.focus && store.detail === 'all' && x === node.x && y === node.y;
+}
+
+/** How a line between two boxes is drawn: by its turn, along its laid-out route, or box to box. */
+function manner(edge, ends, scene) {
+  const { kind } = scene.index.diagram;
+  const isRouted = edge.route && ends.every((end) => isInPlace(end, scene.store));
+  return { hasWords: kind !== 'erd', isTurn: kind === 'sequence', isWholeBox: !edge.holder, route: isRouted ? edge.route : null };
 }
 
 /** Lines to draw: both ends resolved to a card or chip; lines between the same two chips merge into one. */
@@ -73,14 +88,35 @@ export function visibleLines(scene) {
     if (!from || !to || (from.isChip && from.key === to.key)) continue;
     const isMerged = from.isChip || to.isChip;
     const key = isMerged ? [from.key, to.key].sort().join('|') : edge.id;
-    const line = merged.get(key) ?? { edge, from, to, isMerged, edges: [], fromY: rowCentre(from, edge.fromRow, scene.store.detail), toY: rowCentre(to, edge.toRow, scene.store.detail) };
+    const line = merged.get(key) ?? { edge, from, to, isMerged, ...(isMerged ? {} : manner(edge, [from, to], scene)), edges: [], fromY: rowCentre(from, edge.fromRow, scene.store.detail), toY: rowCentre(to, edge.toRow, scene.store.detail) };
     line.edges.push(edge);
     merged.set(key, line);
   }
   return [...merged.values()];
 }
 
+/** The lines that hang under the participants of a sequence diagram; none in the other kinds. */
+export function lifelinesOf(scene) {
+  const { lifelineEnd } = scene.index.diagram;
+  if (!lifelineEnd) return [];
+  return [...scene.cards.values()].map((box) => {
+    const y = box.y + box.height;
+    return { x: box.x + box.width / 2, y, width: 0, height: Math.max(0, lifelineEnd - y) };
+  });
+}
+
+/** The room a line's bends and words take, so Fit and the exports don't cut them off. */
+function lineRoom(line) {
+  const { edge, route, from, to } = line;
+  const words = edge.label.length * CARD.LABEL_CHAR;
+  if (line.isTurn && from.key === to.key) return [{ x: from.box.x + from.box.width / 2, y: edge.y, width: LOOP_ROOM + words, height: 0 }];
+  if (!route) return [];
+  const bends = route.points.map((point) => ({ ...point, width: 0, height: 0 }));
+  return [...bends, { x: route.middle.x - words / 2, y: route.middle.y, width: words, height: 0 }];
+}
+
 export function sceneBounds(scene) {
-  const boxes = [...scene.frames.values(), ...scene.chips.values(), ...scene.cards.values()];
+  const lines = scene.index.diagram.kind === 'erd' ? [] : visibleLines(scene).filter((line) => !line.isMerged).flatMap(lineRoom);
+  const boxes = [...scene.frames.values(), ...scene.chips.values(), ...scene.cards.values(), ...lifelinesOf(scene), ...lines];
   return boxes.length > 0 ? boundsOf(boxes) : { x: 0, y: 0, width: 800, height: 600 };
 }

@@ -1,42 +1,17 @@
-import {
-  CARDINALITY_ENDS,
-  DIAGRAM_KINDS,
-  NAMED_COLORS,
-  NODE_SHAPES,
-  PLAIN_ENDS,
-} from './excalidraw.constants.mjs';
+import { CARDINALITY_ENDS, DEFAULT_LEGENDS, DIAGRAM_KINDS, NAMED_COLORS, NODE_SHAPES, PLAIN_ENDS } from './diagram.constants.mjs';
 import { DiagramSpecError } from './diagram-spec-error.mjs';
-import { typeCell } from './type-cell.mjs';
 
 const DIRECTIONS = ['TB', 'LR', 'BT', 'RL'];
 const LAYOUTS = ['layered', 'areas'];
 const PALETTE = Object.values(NAMED_COLORS);
 
-/** Excalidraw arrowhead name for a spec line end ('none' or missing = no head). */
-export function arrowheadFor(end) {
+/** The page's name for a spec line end ('none' or missing = no head). */
+function headFor(end) {
   if (!end || end === 'none') return null;
   return CARDINALITY_ENDS.includes(end) ? `cardinality_${end}` : end;
 }
 
 const isKnownEnd = (end) => !end || end === 'none' || CARDINALITY_ENDS.includes(end) || PLAIN_ENDS.includes(end);
-
-function fieldLine(field) {
-  const key = (field.key ?? '').padEnd(2);
-  const type = typeCell(field);
-  return type ? `${key} ${field.name}: ${type}` : `${key} ${field.name}`;
-}
-
-/** Every node becomes a title plus sections of text lines, whatever kind of diagram it is in. */
-function sectionsOf(node) {
-  const sections = [
-    node.fields?.map(fieldLine),
-    node.attributes,
-    node.methods,
-    node.rows,
-    node.note ? [node.note] : undefined,
-  ];
-  return sections.filter((lines) => Array.isArray(lines) && lines.length > 0);
-}
 
 function colorOf(name, fallbackIndex) {
   if (!name) return PALETTE[fallbackIndex % PALETTE.length];
@@ -58,11 +33,11 @@ function normalizeNode(node, groups) {
   return {
     id: node.id,
     title: node.title ?? node.id,
+    about: node.about ?? '',
     group: node.group ?? null,
     shape: node.shape ?? 'rectangle',
     color: node.color ? colorOf(node.color, 0) : (group?.color ?? NAMED_COLORS.gray),
     isDashed: Boolean(node.dashed),
-    sections: sectionsOf(node),
   };
 }
 
@@ -71,21 +46,39 @@ function normalizeEdge(edge) {
     from: edge.from,
     to: edge.to,
     label: edge.label ?? '',
-    startHead: arrowheadFor(edge.fromEnd),
-    endHead: arrowheadFor(edge.toEnd ?? (edge.fromEnd ? undefined : 'arrow')),
+    startHead: headFor(edge.fromEnd),
+    endHead: headFor(edge.toEnd ?? (edge.fromEnd ? undefined : 'arrow')),
     isDashed: Boolean(edge.dashed),
     isFaint: Boolean(edge.faint),
   };
 }
 
+function normalizeParticipant(participant) {
+  return {
+    id: participant.id,
+    title: participant.title ?? participant.id,
+    about: participant.about ?? '',
+    color: colorOf(participant.color ?? 'blue', 0),
+  };
+}
+
+/** Ids that are missing or used twice; `what` names the thing in the message. */
+function idProblems(things, what) {
+  const seen = new Set();
+  return things.flatMap((thing) => {
+    if (!thing.id) return [`a ${what} has no id: ${JSON.stringify(thing).slice(0, 80)}`];
+    if (seen.has(thing.id)) return [`${what} id "${thing.id}" is used twice`];
+    seen.add(thing.id);
+    return [];
+  });
+}
+
 function graphProblems(spec) {
-  const problems = [];
-  const ids = new Set();
-  for (const node of spec.nodes ?? []) {
-    if (!node.id) problems.push(`a node has no id: ${JSON.stringify(node).slice(0, 80)}`);
-    if (ids.has(node.id)) problems.push(`node id "${node.id}" is used twice`);
+  const nodes = spec.nodes ?? [];
+  const ids = new Set(nodes.map((node) => node.id));
+  const problems = nodes.length === 0 ? [`a ${spec.kind} diagram needs nodes`] : idProblems(nodes, 'node');
+  for (const node of nodes) {
     if (node.shape && !NODE_SHAPES.includes(node.shape)) problems.push(`node "${node.id}" has unknown shape "${node.shape}"`);
-    ids.add(node.id);
   }
   for (const edge of spec.edges ?? []) {
     if (!ids.has(edge.from)) problems.push(`line from unknown node "${edge.from}"`);
@@ -96,8 +89,9 @@ function graphProblems(spec) {
 }
 
 function sequenceProblems(spec) {
-  const ids = new Set((spec.participants ?? []).map((participant) => participant.id));
-  const problems = ids.size === 0 ? ['a sequence diagram needs participants'] : [];
+  const participants = spec.participants ?? [];
+  const ids = new Set(participants.map((participant) => participant.id));
+  const problems = participants.length === 0 ? ['a sequence diagram needs participants'] : idProblems(participants, 'participant');
   for (const message of spec.messages ?? []) {
     if (!ids.has(message.from)) problems.push(`message from unknown participant "${message.from}"`);
     if (!ids.has(message.to)) problems.push(`message to unknown participant "${message.to}"`);
@@ -122,16 +116,15 @@ export function normalizeSpec(spec) {
   if (problems.length > 0) throw new DiagramSpecError(problems);
   const groups = normalizeGroups(spec);
   return {
-    title: spec.title ?? '',
+    title: spec.title || 'Diagram',
     kind: spec.kind,
     direction: spec.direction ?? (spec.kind === 'flow' ? 'LR' : 'TB'),
     layout: spec.layout ?? 'layered',
-    isHandDrawn: spec.font === 'hand',
-    legend: spec.legend ?? [],
+    legend: spec.legend ?? DEFAULT_LEGENDS[spec.kind],
     groups,
     nodes: (spec.nodes ?? []).map((node) => normalizeNode(node, groups)),
     edges: (spec.edges ?? []).map(normalizeEdge),
-    participants: spec.participants ?? [],
+    participants: (spec.participants ?? []).map(normalizeParticipant),
     messages: spec.messages ?? [],
   };
 }

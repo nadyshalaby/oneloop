@@ -41,10 +41,11 @@ function lookOf(line, selected) {
 
 function lineMarkup(line, selected) {
   const look = lookOf(line, selected);
-  const { path, middle } = curveFor(line);
+  const { path, middle, isBeside } = curveFor(line);
   const text = line.isMerged ? `${line.edges.length} line${line.edges.length === 1 ? '' : 's'}` : line.edge.label;
   const ends = line.isMerged ? '' : ` marker-start="${headRef(line.edge.startHead, look)}" marker-end="${headRef(line.edge.endHead, look)}"`;
-  const label = look === 'hot' && text ? `<text class="line-label" x="${middle.x}" y="${middle.y}">${escapeHtml(text)}</text>` : '';
+  const isShown = text && (look === 'hot' || line.hasWords);
+  const label = isShown ? `<text class="line-label${isBeside ? ' beside' : ''}" x="${middle.x}" y="${middle.y}">${escapeHtml(text)}</text>` : '';
   const title = `${line.edges.map((edge) => `${edge.from} – ${edge.to}${edge.label ? `: ${edge.label}` : ''}`).join('\n')}`;
   return `<g class="line ${look}${line.edge.isDashed ? ' dashed' : ''}"><path class="hit" d="${path}"><title>${escapeHtml(title)}</title></path><path d="${path}"${ends}/>${label}</g>`;
 }

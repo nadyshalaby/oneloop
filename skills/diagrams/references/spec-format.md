@@ -1,7 +1,7 @@
 # Diagram spec format
 
-One JSON file per diagram, named `<name>.diagram.json`. `render.mjs` turns it into `<name>.excalidraw`.
-The spec is the source of truth: change the spec and render again, never hand-edit the .excalidraw JSON.
+One JSON file per diagram, named `<name>.diagram.json`. `explore.mjs` turns it into `<name>.html`.
+The spec is the source of truth: change the spec and make the page again, never edit the page by hand.
 Working examples for every kind are in `../examples/`.
 
 ## Top level
@@ -9,11 +9,10 @@ Working examples for every kind are in `../examples/`.
 | Key | Value | Default |
 |---|---|---|
 | `kind` | `erd`, `class`, `flow` or `sequence` (required) | |
-| `title` | text drawn above the diagram, sized to the drawing | none |
+| `title` | the page's title, and the name of every file it saves; give each diagram its own | `Diagram` |
 | `direction` | `TB`, `LR`, `BT`, `RL` | `LR` for flow, else `TB` |
 | `layout` | `layered` (one dagre layout) or `areas` (each group laid out alone, groups tiled, lines between areas routed around every box with corners only; use for 15+ boxes) | `layered` |
-| `font` | `hand` for Excalidraw's hand-drawn font, else clean sans | sans |
-| `legend` | lines of grey text under the drawing | a legend per kind (erd, class) |
+| `legend` | lines of text under "How to read and move" | one or two lines per kind |
 | `groups` | `[{ "id", "label", "color" }]` areas drawn as named frames | from the nodes' `group` |
 | `nodes` | boxes (erd, class, flow) | |
 | `edges` | lines between boxes | |
@@ -31,19 +30,19 @@ Their exact values and every other theme option are in `look.md`.
 | `group` | the area it sits in |
 | `color` | header colour; defaults to its group's colour |
 | `dashed` | `true` for a dashed outline (e.g. a value stored inside its parent) |
-| `shape` | flow only: `rectangle`, `ellipse`, `diamond` |
+| `shape` | flow, for a box with only a title: `rectangle`, `ellipse`, `diamond` |
 | `fields` | erd: `[{ "name", "type", "key": "PK" or "FK" or "", "about", "values", "examples" }]`, see "What a column means" |
 | `attributes`, `methods` | class: lists of text lines, drawn as two compartments |
 | `rows` | any kind: plain text lines under the title |
 | `note` | one extra line at the bottom |
-| `about` | erd: one or two plain sentences on what the table holds; the explorer shows them when the table is picked |
+| `about` | one or two plain sentences on what it is; the page shows them when the box is picked |
 
-A node with no `fields`, `attributes`, `methods`, `rows` or `note` is drawn as a shape with its title centred
-(a flow box). Anything else is drawn as a header plus compartments (an ERD table or UML class).
+A flow or class node with no `attributes`, `methods`, `rows` or `note` is drawn as a shape with its title in the
+middle. Anything else is a header with rows under it (an ERD table or UML class).
 
 ## What a column means
 
-Three optional parts of a field. In the explorer they open from the small i beside the name:
+Three optional parts of a field. On the page they open from the small i beside the name:
 
 | Key | Value |
 |---|---|
@@ -56,9 +55,9 @@ Three optional parts of a field. In the explorer they open from the small i besi
 { "name": "email", "type": "text", "about": "Where the receipt goes.", "examples": ["mona@example.com"] }
 ```
 
-A field with `values` shows them in its type column, in the drawing too: `new | paid | sent`, or
-`Set up | Load files +3` when they don't all fit. A foreign key keeps its arrow (`→ Order`). The drawing has
-no boxes that open, so `about` and `examples` show only in the explorer.
+A field with `values` shows them in its type column: `new | paid | sent`, or `Set up | Load files +3` when they
+don't all fit. A foreign key keeps its arrow (`→ Order`). A PDF, PNG or SVG has no boxes that open, so `about`
+and `examples` show only on the page.
 
 Take `values` from the code or the database (an enum, a check, a lookup table), never from memory. `examples`
 must be made up or safe to show: no real customer, person, price or key.
@@ -68,13 +67,13 @@ must be made up or safe to show: no real customer, person, price or key.
 | Key | Value |
 |---|---|
 | `from`, `to` | node ids (required) |
-| `label` | text on the line |
+| `label` | text on the line; when it is exactly the name of a row in one of the two boxes, the line starts at that row |
 | `fromEnd`, `toEnd` | what each end looks like (below); `toEnd` defaults to `arrow` when neither is set |
 | `dashed` | `true` for a dashed line |
-| `faint` | `true` for a light grey line (35% opacity), for lines to a hub that would otherwise drown the rest |
+| `faint` | `true` for a very light line, for lines to a table almost everything points at |
 
-A line from a box to itself is drawn as a small square hook around a corner; a second one on the same box takes
-the next corner. Lines into a `diamond` or `ellipse` end on its real outline.
+A line from a box to itself is a small loop on its right side. Lines into a `diamond` or `ellipse` end on its
+real outline.
 
 Ends for ERDs (crow's foot): `one`, `exactly_one`, `zero_or_one`, `many`, `one_or_many`, `zero_or_many`.
 Ends for UML and flow: `arrow`, `bar`, `circle`, `circle_outline`, `triangle`, `triangle_outline` (extends),
@@ -97,7 +96,9 @@ ERD habit: a foreign key `child.parentId` is `{ "from": "Parent", "to": "Child",
 }
 ```
 
-A message to itself draws a small loop. `dashed` is the usual way to show a reply.
+A participant has an `id`, a `title`, and optionally a `color` and an `about`. They stand from left to right in the
+order you give them, and messages go down in the order you give them. A message to itself draws a small loop.
+`dashed` shows an answer.
 
 ## ERDs from TypeScript types
 

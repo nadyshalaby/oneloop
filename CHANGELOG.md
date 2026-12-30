@@ -2,6 +2,19 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **19.0.0**: The diagrams skill builds every diagram from scratch with its own code, at the user's ask
+  ("I don't want you to use excalidraw at all and please remove it for the skill, only we rely on the
+  custom approach of building it from scratch"; "the skill should have all the instructions of building
+  new diagrams from scratch"). **Removed**: the Excalidraw drawing, its share link, the reader for such
+  files and the hand-drawn letters. **The page draws every kind now**: flowcharts with diamonds and
+  ellipses, words that always show and lines that go around the boxes; class diagrams with a line between
+  fields and methods; and sequence diagrams, which it refused before. The PDF, PNG and SVG show the same.
+  **The guide is rewritten**: which kind answers which question, a recipe for each kind, how to look at the
+  result, and `references/how-it-draws.md` on how the code places boxes and lines and how to change it.
+  The user chose to keep dagre, the small package that works out where boxes go. A long area name no longer
+  runs into the next one. **What is lost**: a link that opens for anybody without publishing, and a drawing
+  others can change; send the page file instead, or publish it as a private page. No rule is loosened. Both
+  law files are unchanged: the core law 13,799 characters, the code rules 8,588.
 - **18.6.1**: Fixes for what 18.6.0 left, at the user's ask ("fix findings and remaining issues"). The
   browser's **`download`** no longer fails with ENOENT for a file that was saved: Chrome saves every file
   itself and says where, in the new `downloads.mjs`, instead of the driver copying it from a temp folder

@@ -117,14 +117,12 @@ function unresolvedKeys(drawn, context) {
   );
 }
 
-function legendOf(spec, embedded, hubs) {
+function legendOf(embedded, hubs) {
   return [
     'PK = the row id   FK = points to another table (→ shows which)',
     "Line ends: | one   o| zero or one   crow's foot = many",
     ...(embedded.length > 0 ? [EMBEDDED_LEGEND] : []),
-    ...[...hubs].map((hub) => `Faint lines go to ${hub}: almost every table has a "→ ${hub}" row`),
-    ...(spec.layout === 'areas' ? ['Grey lines run between areas, black lines stay inside one'] : []),
-  ];
+    ...[...hubs].map((hub) => `Faint lines go to ${hub}: almost every table has a "→ ${hub}" row`),  ];
 }
 
 /**
@@ -156,7 +154,7 @@ export function modelToErd(types, hints, samples = {}) {
     kind: 'erd',
     direction: hints.direction ?? 'LR',
     ...layout,
-    legend: legendOf(layout, embedded, context.hubs),
+    legend: legendOf(embedded, context.hubs),
     groups: [...new Set(drawn.map((type) => groupIdOf(type.file)))].map((id) => ({ id, label: labelOf(id) })),
     nodes: drawn.map((type) => nodeOf(type, context)),
     edges: [...drawn.flatMap((type) => type.members.flatMap((member) => memberLinks(type, member, context))), ...extendsLinks, ...(hints.relations ?? [])],

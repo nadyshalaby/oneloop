@@ -1,21 +1,23 @@
 {
-  "title": "Share link flow",
+  "title": "Giving money back",
   "kind": "flow",
-  "font": "hand",
   "nodes": [
-    { "id": "spec", "title": "diagram.json", "color": "yellow" },
-    { "id": "render", "title": "render.mjs", "color": "blue" },
-    { "id": "valid", "title": "Spec OK?", "shape": "diamond", "color": "orange" },
-    { "id": "file", "title": "name.excalidraw", "color": "green" },
-    { "id": "share", "title": "share.mjs", "color": "blue" },
-    { "id": "link", "title": "excalidraw.com link", "shape": "ellipse", "color": "violet" }
+    { "id": "ask", "title": "Customer asks", "shape": "ellipse", "color": "violet", "about": "The customer presses Return on an order." },
+    { "id": "form", "title": "Fill in the reason", "color": "blue" },
+    { "id": "inTime", "title": "Within 14 days?", "shape": "diamond", "color": "orange", "about": "Counted from the day the parcel arrived." },
+    { "id": "check", "title": "Shop checks the item", "color": "blue" },
+    { "id": "isFine", "title": "Item is fine?", "shape": "diamond", "color": "orange" },
+    { "id": "refund", "title": "Money goes back", "shape": "ellipse", "color": "green" },
+    { "id": "refuse", "title": "Say no, with the reason", "shape": "ellipse", "color": "red" }
   ],
   "edges": [
-    { "from": "spec", "to": "render" },
-    { "from": "render", "to": "valid" },
-    { "from": "valid", "to": "file", "label": "yes" },
-    { "from": "valid", "to": "spec", "label": "no, fix it", "dashed": true },
-    { "from": "file", "to": "share" },
-    { "from": "share", "to": "link", "label": "encrypted upload" }
+    { "from": "ask", "to": "form" },
+    { "from": "form", "to": "inTime" },
+    { "from": "inTime", "to": "check", "label": "yes" },
+    { "from": "inTime", "to": "refuse", "label": "no" },
+    { "from": "check", "to": "isFine" },
+    { "from": "isFine", "to": "refund", "label": "yes" },
+    { "from": "isFine", "to": "refuse", "label": "no" },
+    { "from": "check", "to": "form", "label": "a photo is missing", "dashed": true }
   ]
 }
