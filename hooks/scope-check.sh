@@ -33,8 +33,11 @@
 # transcript that is missing or
 # unreadable skips the check the same way; of a big one only the last 2 MB
 # are read, minus the cut first line, since the turn is at its end; a line the reader cannot
-# make sense of (not JSON, or an odd shape) is skipped, never an abort. Nothing blocks the edit, in any permission mode;
-# Claude fixes what was pointed at, at once. 18.0.0, every task runs the loop in any folder
+# make sense of (not JSON, or an odd shape) is skipped, never an abort. 20.0.0, the user's words
+# ("they can't slip from its laws and rules unless i permitted that"): an edit with no task in
+# flight, or to a file outside its scope, is STOPPED until the checklist is right, or the user's
+# own permission for `scope` is on the task line (stop-edit.sh); the visible output is still only
+# pointed at, since a transcript can miss text that was printed. 18.0.0, every task runs the loop in any folder
 # ("please strict the rule of using oneloop in all claude tasks ... it's unforgiven law"): the
 # project is the file's git repository, else the session's (its cwd's repository, else the cwd
 # itself), and a file outside the project is judged by its absolute path, a scope entry written
@@ -52,6 +55,8 @@ here=${BASH_SOURCE[0]%/*}
 . "$here/progress-log.sh"
 # shellcheck source=./path-kind.sh
 . "$here/path-kind.sh"
+# shellcheck source=./stop-edit.sh
+. "$here/stop-edit.sh"
 
 TODO=.oneloop-todos/TODO.md
 ARCHIVE=.oneloop-todos/TODO.archive.md
@@ -112,12 +117,7 @@ transcript_lines() {
 # one of its messages was stored reworded (a thinking block with text), since what was printed
 # there cannot be read back.
 turn_text() {
-  transcript_lines "$1" | jq -rR '
-    def human: .type == "user" and ((.isMeta // false) | not) and ((.isCompactSummary // false) | not)
-      and (((.message.content | type) == "string")
-        or (((.message.content | type) == "array") and any(.message.content[]?; .type == "text")
-            and (any(.message.content[]?; .type == "tool_result") | not)));
-    def queued: .type == "attachment" and .attachment.type == "queued_command" and (.attachment.humanTurn // false);
+  transcript_lines "$1" | jq -rR "$JQ_HUMAN"'
     (fromjson? // empty) | try (if human or queued then "H"
          elif .type == "assistant" then (.message.content[]?
            | if .type == "text" then "T " + (.text | gsub("[\n\r]"; " "))
@@ -168,23 +168,31 @@ esac
 case "$rel" in "$TODO"|"$ARCHIVE") exit 0 ;; esac
 project="${cwd##*/}"
 scope=$(in_flight_scope "$root/$TODO")
+transcript=$(hook_field '.transcript_path // empty')
 text=""
 why=""
+stops=""
 if [ -z "$scope" ]; then
   moved=""
   if [ ! -e "$root/$TODO" ] && { [ -e "$root/TODO.md" ] || [ -e "$root/docs/oneloop-todos/TODO.md" ]; }; then
     moved="move the older checklist (root or docs/oneloop-todos/) and its archive into .oneloop-todos/, add .oneloop-todos/ to .gitignore, then "
   fi
-  text="no task in flight in $TODO. Fix it now: ${moved}add \`- [~] <task> (scope: <files>) (asked: <datetime> — <context>)\` to it, or flip its parked \`- [ ]\` line for this work, then go on; nothing blocks this edit."
+  text="no task in flight in $TODO. Fix it now: ${moved}add \`- [~] <task> (scope: <files>) (asked: <datetime> — <context>)\` to it, or flip its parked \`- [ ]\` line for this work."
   why="no task in flight"
-elif ! in_scope "$rel" "$scope" "$root $cwd"; then
-  text="$rel is outside the scope of the task in flight (scope: $scope). Fix it now: add $rel to that task line in $TODO and restate the scope in one line, then go on; nothing blocks this edit."
+  stops=yes
+elif ! in_scope "$rel" "$scope" "$root $cwd" && ! user_waived "$root/$TODO" "$transcript" scope; then
+  text="$rel is outside the scope of the task in flight (scope: $scope). Fix it now: if the task needs it, add $rel to that task line in $TODO and restate the scope in one line; if it does not, leave the file alone."
   why="outside scope"
+  stops=yes
 else
-  transcript=$(hook_field '.transcript_path // empty')
   [ -n "$transcript" ] && [ -r "$transcript" ] && missing_output "$transcript"
 fi
 [ -n "$text" ] || exit 0
-append_log "$project" "guard | scope | fix | $rel | $why"
-emit_pointer "$text"
+if [ -n "$stops" ]; then
+  append_log "$project" "guard | scope | stop | $rel | $why"
+  stop_edit "engineering law (the loop): $text"
+else
+  append_log "$project" "guard | scope | fix | $rel | $why"
+  emit_pointer "$text"
+fi
 exit 0

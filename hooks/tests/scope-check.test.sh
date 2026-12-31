@@ -2,13 +2,13 @@
 # Fixture tests for scope-check.sh. Run: bash hooks/tests/scope-check.test.sh
 # Each case writes the checklist, .oneloop-todos/TODO.md, of a scratch git repo (and, for the
 # visible-output cases, a session transcript of the harness's real-shape lines) and feeds the
-# guard one edit event, then reads what it printed: `fix` when it pointed at the edit (context
-# for Claude that says what to fix, no decision, so nothing blocks; 14.0.0, the user's words:
-# "nothing should block file edits … auto-pilot mode with self-control", "hooks shall point and
-# claude fixes raised problems"), `pass` for silence. The scope is the `scope:` of every `- [~]`
+# guard one edit event, then reads what it printed: `stop` when it refused the edit (20.0.0, the
+# user's words: "they can't slip from its laws and rules unless i permitted that"), `fix` when it
+# only pointed at it (context for Claude that says what to fix, no decision), `pass` for silence.
+# The scope is the `scope:` of every `- [~]`
 # line of the checklist, joined: an edit to a file none covers (by name, or by a folder it is
-# under) is pointed at with that scope and the fix (put the file on the task line); one made
-# while no line is in flight is pointed at with the fix (add or flip a line; and, while an older
+# under) is stopped with that scope and the fix (put the file on the task line); one made
+# while no line is in flight is stopped with the fix (add or flip a line; and, while an older
 # root or docs/oneloop-todos checklist exists and the hidden one does not, move it there first).
 # A `- [ ]` line is parked and
 # counts for nothing, a ticked line too, and a TODO.md anywhere else is not
@@ -29,9 +29,9 @@
 # `~/` counts by its home path), and in a session with no repository the cwd is the project,
 # its checklist the cwd's. The checklist and its archive themselves, a scratch file outside the
 # project (ONELOOP_SCRATCH names the scratch folder here, since the fixtures live in $TMPDIR),
-# other tools and events and unreadable input are nothing to judge, and the guard never prints
-# a decision. SCOPE_CHECK_SH points the test at another copy of the script, for a watched
-# failure; the copy needs hook-input.sh, progress-log.sh and path-kind.sh beside it.
+# other tools and events and unreadable input are nothing to judge, and the guard never asks.
+# SCOPE_CHECK_SH points the test at another copy of the script, for a watched failure; the copy
+# needs hook-input.sh, progress-log.sh, path-kind.sh and stop-edit.sh beside it.
 # shellcheck source-path=SCRIPTDIR
 # shellcheck source=../../tests/harness.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../../tests/harness.sh"
@@ -119,68 +119,82 @@ event_json() {
      + (if $tr == "" then {} else {transcript_path: $tr} end)'
 }
 
-# decide <tool> <path> [cwd]: `fix` for a pointer, `pass` for silence, a stray decision or
-# anything else as it is; the whole output is kept in last.json for the field readers below.
+# decide <tool> <path> [cwd]: `stop` for a refusal, `fix` for a pointer, `pass` for silence,
+# anything else as it is; the whole output is kept in last.json for the readers below.
 decide() {
   out=$(event_json "$1" "$2" "${3:-$P}" | bash "$SCRIPT")
   printf '%s' "$out" > "$WORK/last.json"
   if [ -z "$out" ]; then printf 'pass'; return; fi
-  printf '%s' "$out" | jq -r '.hookSpecificOutput as $h | if $h.permissionDecision then "decision:" + $h.permissionDecision elif (($h.additionalContext // "") | contains("Fix it now:")) then "fix" else "unreadable" end'
+  printf '%s' "$out" | jq -r '.hookSpecificOutput as $h | if $h.permissionDecision == "deny" and ($h.permissionDecisionReason | contains("This edit is stopped, nothing was written")) then "stop" elif $h.permissionDecision then "decision:" + $h.permissionDecision elif (($h.additionalContext // "") | contains("Fix it now:")) then "fix" else "unreadable" end'
 }
 
 # last <field>: one field of the last pointer's hookSpecificOutput.
 last() { jq -r ".hookSpecificOutput.$1 // empty" "$WORK/last.json"; }
 
-test_no_task_in_flight_is_pointed_at() {
+# reason: what the last stop told the model.
+reason() { last permissionDecisionReason; }
+
+test_no_task_in_flight_stops_the_edit() {
   checklist "- [ ] a parked task (scope: src/util/math.ts)"
-  assert_eq "a parked line counts for nothing" fix "$(decide Edit "$P/src/util/math.ts")"
-  assert_eq "the pointer is for PreToolUse" PreToolUse "$(last hookEventName)"
-  assert_eq "and carries no decision, so nothing blocks" "" "$(last permissionDecision)"
-  assert_contains "it says what to fix" "engineering law (the loop): no task in flight in .oneloop-todos/TODO.md. Fix it now: add ${TICK}- [~] <task> (scope: <files>) (asked: <datetime> — <context>)${TICK} to it, or flip its parked ${TICK}- [ ]${TICK} line for this work, then go on; nothing blocks this edit." "$(last additionalContext)"
-  assert_missing "and, with no old checklist, says nothing of a move" "move the older checklist" "$(last additionalContext)"
-  assert_contains "it is logged" " p | guard | scope | fix | src/util/math.ts | no task in flight" "$(tail -n 1 "$LOG")"
+  assert_eq "a parked line counts for nothing" stop "$(decide Edit "$P/src/util/math.ts")"
+  assert_eq "the stop is for PreToolUse" PreToolUse "$(last hookEventName)"
+  assert_contains "it says what to fix" "engineering law (the loop): no task in flight in .oneloop-todos/TODO.md. Fix it now: add ${TICK}- [~] <task> (scope: <files>) (asked: <datetime> — <context>)${TICK} to it, or flip its parked ${TICK}- [ ]${TICK} line for this work. This edit is stopped, nothing was written: fix it, then send it again." "$(reason)"
+  assert_missing "and, with no old checklist, says nothing of a move" "move the older checklist" "$(reason)"
+  assert_contains "it is logged" " p | guard | scope | stop | src/util/math.ts | no task in flight" "$(tail -n 1 "$LOG")"
   checklist "- [x] a done task (scope: src/util/math.ts)"
-  assert_eq "a ticked line counts for nothing" fix "$(decide Edit "$P/src/util/math.ts")"
+  assert_eq "a ticked line counts for nothing" stop "$(decide Edit "$P/src/util/math.ts")"
   rm -f "$P/$TODO"
-  assert_eq "no checklist at all" fix "$(decide Edit "$P/src/util/math.ts")"
+  assert_eq "no checklist at all" stop "$(decide Edit "$P/src/util/math.ts")"
   printf -- '- [~] an old task (scope: src/util/math.ts)\n' > "$P/TODO.md"
-  assert_eq "an in-flight line in a root TODO.md, the old home, does not count" fix "$(decide Edit "$P/src/util/math.ts")"
-  assert_contains "and the fix starts with the move" "Fix it now: move the older checklist (root or docs/oneloop-todos/) and its archive into .oneloop-todos/, add .oneloop-todos/ to .gitignore, then add ${TICK}- [~] <task> (scope: <files>) (asked: <datetime> — <context>)${TICK} to it" "$(last additionalContext)"
+  assert_eq "an in-flight line in a root TODO.md, the old home, does not count" stop "$(decide Edit "$P/src/util/math.ts")"
+  assert_contains "and the fix starts with the move" "Fix it now: move the older checklist (root or docs/oneloop-todos/) and its archive into .oneloop-todos/, add .oneloop-todos/ to .gitignore, then add ${TICK}- [~] <task> (scope: <files>) (asked: <datetime> — <context>)${TICK} to it" "$(reason)"
   rm -f "$P/TODO.md"
   mkdir -p "$P/docs/oneloop-todos" && printf -- '- [~] an old task (scope: src/util/math.ts)\n' > "$P/docs/oneloop-todos/TODO.md"
-  assert_eq "an in-flight line in the docs checklist, the older home, does not count" fix "$(decide Edit "$P/src/util/math.ts")"
-  assert_contains "and the move names both old homes" "move the older checklist (root or docs/oneloop-todos/)" "$(last additionalContext)"
+  assert_eq "an in-flight line in the docs checklist, the older home, does not count" stop "$(decide Edit "$P/src/util/math.ts")"
+  assert_contains "and the move names both old homes" "move the older checklist (root or docs/oneloop-todos/)" "$(reason)"
   checklist "- [x] an earlier task"
-  assert_eq "a checklist with no line in flight, beside the old ones" fix "$(decide Edit "$P/src/util/math.ts")"
-  assert_missing "and once the checklist exists the move is not mentioned" "move the older checklist" "$(last additionalContext)"
+  assert_eq "a checklist with no line in flight, beside the old ones" stop "$(decide Edit "$P/src/util/math.ts")"
+  assert_missing "and once the checklist exists the move is not mentioned" "move the older checklist" "$(reason)"
   rm -rf "$P/docs"
+}
+
+# The user's permission for the scope rule, typed mid-turn and quoted on the task line.
+test_the_users_words_open_the_scope() {
+  T="$WORK/waiver.jsonl"
+  queued_line "please ignore the scope rule for this one" > "$T"
+  checklist "- [~] tidy (scope: src/util/math.ts) (asked: 2026-12-31 18:00 — x) (waived: scope: \"ignore the scope rule for this one\")"
+  assert_eq "quoted and typed: another file passes" pass "$(decide Edit "$P/src/cart/summary.ts")"
+  notification_line "please ignore the scope rule for this one" > "$T"
+  assert_eq "a notification is not the user" stop "$(decide Edit "$P/src/cart/summary.ts")"
+  T=""
+  assert_eq "nor is a quote nobody can check" stop "$(decide Edit "$P/src/cart/summary.ts")"
 }
 
 test_the_in_flight_lines_are_the_scope() {
   checklist "- [x] done (scope: README.md)" "- [~] rename runningSum (scope: src/util/math.ts)" "- [ ] parked (scope: src/cart/summary.ts)"
   assert_eq "the in-flight line's file passes" pass "$(decide Edit "$P/src/util/math.ts")"
   assert_eq "a Write to it passes too" pass "$(decide Write "$P/src/util/math.ts")"
-  assert_eq "the parked line's file is pointed at" fix "$(decide Edit "$P/src/cart/summary.ts")"
-  assert_contains "with the file, the scope in flight and the fix" "src/cart/summary.ts is outside the scope of the task in flight (scope: src/util/math.ts). Fix it now: add src/cart/summary.ts to that task line in .oneloop-todos/TODO.md and restate the scope in one line, then go on; nothing blocks this edit." "$(last additionalContext)"
-  assert_contains "and is logged as outside scope" " p | guard | scope | fix | src/cart/summary.ts | outside scope" "$(tail -n 1 "$LOG")"
-  assert_eq "the ticked line's file is pointed at too" fix "$(decide Edit "$P/README.md")"
+  assert_eq "the parked line's file is stopped" stop "$(decide Edit "$P/src/cart/summary.ts")"
+  assert_contains "with the file, the scope in flight and the fix" "src/cart/summary.ts is outside the scope of the task in flight (scope: src/util/math.ts). Fix it now: if the task needs it, add src/cart/summary.ts to that task line in .oneloop-todos/TODO.md and restate the scope in one line; if it does not, leave the file alone." "$(reason)"
+  assert_contains "and is logged as outside scope" " p | guard | scope | stop | src/cart/summary.ts | outside scope" "$(tail -n 1 "$LOG")"
+  assert_eq "the ticked line's file is stopped too" stop "$(decide Edit "$P/README.md")"
   checklist "- [~] first (scope: src/util/math.ts)" "- [~] second (scope: src/cart/summary.ts)"
   assert_eq "two lines in flight: the first one's file passes" pass "$(decide Edit "$P/src/util/math.ts")"
   assert_eq "and the second one's" pass "$(decide Edit "$P/src/cart/summary.ts")"
-  assert_eq "a file on neither is pointed at" fix "$(decide Edit "$P/README.md")"
-  assert_contains "with both scopes joined" "(scope: src/util/math.ts, src/cart/summary.ts)" "$(last additionalContext)"
+  assert_eq "a file on neither is stopped" stop "$(decide Edit "$P/README.md")"
+  assert_contains "with both scopes joined" "(scope: src/util/math.ts, src/cart/summary.ts)" "$(reason)"
   checklist "## Now" "- [~] two files (scope: src/util/math.ts, src/cart/summary.ts)" "" "## Later" "- [ ] parked (scope: README.md)"
   assert_eq "a line with two files covers the first" pass "$(decide Edit "$P/src/util/math.ts")"
   assert_eq "and the second" pass "$(decide Edit "$P/src/cart/summary.ts")"
-  assert_eq "headings and blank lines change nothing" fix "$(decide Edit "$P/README.md")"
+  assert_eq "headings and blank lines change nothing" stop "$(decide Edit "$P/README.md")"
 }
 
 test_the_forms_a_scope_is_written_in() {
   checklist "- [~] tidy (scope: ${TICK}src/util/${TICK}, ${TICK}src/cart/summary.ts${TICK})"
   assert_eq "a file under a listed folder passes" pass "$(decide Write "$P/src/util/new.ts")"
   assert_eq "a listed file passes, backticks stripped" pass "$(decide Edit "$P/src/cart/summary.ts")"
-  assert_eq "a file outside both is pointed at" fix "$(decide Edit "$P/README.md")"
-  assert_contains "with the scope as written, backticks gone" "(scope: src/util/, src/cart/summary.ts)" "$(last additionalContext)"
+  assert_eq "a file outside both is stopped" stop "$(decide Edit "$P/README.md")"
+  assert_contains "with the scope as written, backticks gone" "(scope: src/util/, src/cart/summary.ts)" "$(reason)"
   checklist "- [~] tidy (scope: src/cart)"
   assert_eq "a folder without its slash covers its files" pass "$(decide Edit "$P/src/cart/summary.ts")"
   checklist "- [~] tidy (scope: $P/src/util/math.ts)"
@@ -193,13 +207,13 @@ test_the_forms_a_scope_is_written_in() {
   checklist "- [~] tidy, scope: src/util/math.ts"
   assert_eq "a scope without parentheses is read too" pass "$(decide Edit "$P/src/util/math.ts")"
   checklist "- [~] tidy (scope: src/util/math.ts) (asked: 2026-11-17 12:10 — the sum reads wrong)"
-  assert_eq "the scope ends at the line's (asked: part, which a file may not cover" fix "$(decide Edit "$P/src/cart/summary.ts")"
-  assert_contains "with the scope, the asked part left out" "is outside the scope of the task in flight (scope: src/util/math.ts)" "$(last additionalContext)"
+  assert_eq "the scope ends at the line's (asked: part, which a file may not cover" stop "$(decide Edit "$P/src/cart/summary.ts")"
+  assert_contains "with the scope, the asked part left out" "is outside the scope of the task in flight (scope: src/util/math.ts)" "$(reason)"
   assert_eq "and the scope's own file passes" pass "$(decide Edit "$P/src/util/math.ts")"
   checklist "- [~] tidy (scope: app/(shop)/page.tsx) (asked: 2026-11-17 12:10 — the shop nav broke)"
   assert_eq "parentheses in the path survive an asked part too" pass "$(decide Write "$P/app/(shop)/page.tsx")"
   checklist "- [x] done (scope: src/util/math.ts) (asked: 2026-11-17 12:10 — the sum) (delivered: 2026-11-17 13:00)"
-  assert_eq "a ticked line with delivered still counts for nothing" fix "$(decide Edit "$P/src/util/math.ts")"
+  assert_eq "a ticked line with delivered still counts for nothing" stop "$(decide Edit "$P/src/util/math.ts")"
 }
 
 test_the_scope_line_and_the_explanation_must_be_visible() {
@@ -242,8 +256,8 @@ test_the_scope_line_and_the_explanation_must_be_visible() {
   { text_line "scope: src/util/math.ts"; text_line "$EXPLANATION"; } >> "$T"
   assert_eq "reply text after all that passes" pass "$(decide Edit "$P/src/util/math.ts")"
   human_line "Rename it." > "$T"
-  assert_eq "a file outside the scope gets the scope pointer first" fix "$(decide Edit "$P/src/cart/summary.ts")"
-  assert_contains "not the visibility one" "is outside the scope of the task in flight" "$(last additionalContext)"
+  assert_eq "a file outside the scope is stopped first" stop "$(decide Edit "$P/src/cart/summary.ts")"
+  assert_contains "not only pointed at for the visibility" "is outside the scope of the task in flight" "$(reason)"
   assert_eq "the checklist itself is never judged" pass "$(decide Write "$P/$TODO")"
   T="$WORK/missing.jsonl"
   assert_eq "a transcript that does not exist skips the check" pass "$(decide Edit "$P/src/util/math.ts")"
@@ -284,8 +298,8 @@ test_the_checklist_itself_and_scratch_files_are_not_judged() {
   checklist "- [~] t (scope: src/util/math.ts)"
   assert_eq "the checklist itself is never judged" pass "$(decide Write "$P/$TODO")"
   assert_eq "nor is its archive" pass "$(decide Write "$P/.oneloop-todos/TODO.archive.md")"
-  assert_eq "a root TODO.md is judged like any other file" fix "$(decide Write "$P/TODO.md")"
-  assert_eq "and so is a TODO.md in another folder" fix "$(decide Write "$P/src/TODO.md")"
+  assert_eq "a root TODO.md is judged like any other file" stop "$(decide Write "$P/TODO.md")"
+  assert_eq "and so is a TODO.md in another folder" stop "$(decide Write "$P/src/TODO.md")"
   rm -f "$P/$TODO"
   assert_eq "writing the checklist when there is none passes" pass "$(decide Write "$P/$TODO")"
   before=$(wc -l < "$LOG" | tr -d ' ')
@@ -296,25 +310,25 @@ test_the_checklist_itself_and_scratch_files_are_not_judged() {
 
 test_files_outside_a_repository_are_judged() {
   checklist "- [~] t (scope: src/util/math.ts)"
-  assert_eq "a file outside the repository is judged against its checklist" fix "$(decide Edit "$WORK/elsewhere/x.ts")"
-  assert_contains "by its absolute path" "elsewhere/x.ts is outside the scope of the task in flight" "$(last additionalContext)"
+  assert_eq "a file outside the repository is judged against its checklist" stop "$(decide Edit "$WORK/elsewhere/x.ts")"
+  assert_contains "by its absolute path" "elsewhere/x.ts is outside the scope of the task in flight" "$(reason)"
   checklist "- [~] t (scope: src/util/math.ts, $WORK/elsewhere/x.ts)"
   assert_eq "its absolute path on the task line covers it" pass "$(decide Edit "$WORK/elsewhere/x.ts")"
   checklist "- [~] t (scope: ~/.zshrc)"
   assert_eq "a scope entry written from ~/ covers the home file" pass "$(HOME="$WORK/home" decide Edit "$WORK/home/.zshrc")"
-  assert_eq "a session with no repository has no task in flight yet" fix "$(decide Edit "$WORK/plain/notes.md" "$WORK/plain")"
-  assert_contains "and the fix is its own checklist" "no task in flight in .oneloop-todos/TODO.md" "$(last additionalContext)"
+  assert_eq "a session with no repository has no task in flight yet" stop "$(decide Edit "$WORK/plain/notes.md" "$WORK/plain")"
+  assert_contains "and the fix is its own checklist" "no task in flight in .oneloop-todos/TODO.md" "$(reason)"
   mkdir -p "$WORK/plain/.oneloop-todos" && printf -- '- [~] notes (scope: notes.md)\n' > "$WORK/plain/.oneloop-todos/TODO.md"
   assert_eq "with a line in flight there, its file passes" pass "$(decide Edit "$WORK/plain/notes.md" "$WORK/plain")"
-  assert_eq "and another file there is pointed at" fix "$(decide Write "$WORK/plain/other.md" "$WORK/plain")"
-  assert_contains "by its path in that folder" "other.md is outside the scope of the task in flight (scope: notes.md)" "$(last additionalContext)"
+  assert_eq "and another file there is stopped" stop "$(decide Write "$WORK/plain/other.md" "$WORK/plain")"
+  assert_contains "by its path in that folder" "other.md is outside the scope of the task in flight (scope: notes.md)" "$(reason)"
 }
 
 test_a_new_file_in_a_new_folder_is_judged_by_its_repository() {
   checklist "- [~] t (scope: src/util/math.ts)"
-  assert_eq "a Write into a folder that does not exist yet is judged" fix "$(decide Write "$P/src/new/deep/thing.ts")"
-  assert_contains "by its path in the repository" "src/new/deep/thing.ts is outside the scope of the task in flight" "$(last additionalContext)"
-  assert_eq "a NotebookEdit is judged by its notebook path" fix "$(decide NotebookEdit "$P/src/cart/notes.ipynb")"
+  assert_eq "a Write into a folder that does not exist yet is judged" stop "$(decide Write "$P/src/new/deep/thing.ts")"
+  assert_contains "by its path in the repository" "src/new/deep/thing.ts is outside the scope of the task in flight" "$(reason)"
+  assert_eq "a NotebookEdit is judged by its notebook path" stop "$(decide NotebookEdit "$P/src/cart/notes.ipynb")"
 }
 
 test_other_tools_events_and_bad_input() {
@@ -331,7 +345,8 @@ test_other_tools_events_and_bad_input() {
 }
 
 build_fixture || { printf 'FAIL could not build the fixture repo\n'; exit 1; }
-test_no_task_in_flight_is_pointed_at
+test_no_task_in_flight_stops_the_edit
+test_the_users_words_open_the_scope
 test_the_in_flight_lines_are_the_scope
 test_the_forms_a_scope_is_written_in
 test_the_scope_line_and_the_explanation_must_be_visible

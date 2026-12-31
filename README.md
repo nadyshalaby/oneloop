@@ -34,9 +34,10 @@ That is the whole idea: one loop for every task, from a typo to a new feature.
   of losing data.
 - **A short rule book that is always on.** It loads at the start of every session. The coding
   rules join it the first time the session opens a code file.
-- **Guards that warn, never block.** Small scripts watch the work. When the AI edits a risky
-  file, edits outside the task, or breaks a coding rule, a guard points at it and the AI fixes it
-  right away.
+- **Guards that stop the clear slips.** Small scripts watch the work. An edit with no open task,
+  outside the task's files, or with a banned pattern is refused until the AI fixes it. Smaller
+  breaks get a warning. Only you can lift a rule, for one task: say it in your own message, for
+  example "skip the scope rule for this", and the guard checks that you really typed it.
 - **A hidden task list.** Every task is one line in `.oneloop-todos/TODO.md`, inside your
   project but kept out of git. You can always see what is open, in progress or done.
 - **Simple, friendly words.** Everything the AI writes, to you or in messages it drafts for other
@@ -185,15 +186,16 @@ edit.
 | `loop-reminder.sh` | adds one reminder line to every message you send |
 | `code-rules.sh` | gives the coding rules with the first code file |
 | `risk-zone.sh` | warns at the first edit to a risky file |
-| `scope-check.sh` | warns at an edit outside the task's files, or before the file list is shown, in any folder |
+| `scope-check.sh` | stops an edit with no open task or outside the task's files, and warns at one before the file list is shown, in any folder |
 | `commit-check.sh` | warns at a commit while a task is still open, or while the task list is not kept out of git |
 | `shell-write-check.sh` | warns when a terminal command writes a file the other guards can't see, or changes files with no task open |
-| `edit-guard.sh` | warns at an edit that breaks a coding rule, and says how to fix it |
+| `edit-guard.sh` | stops an edit with a banned pattern, warns at other broken coding rules and at a new function whose name already exists, and says how to fix it |
 | `progress-notify.sh` | keeps a progress log and shows a desktop notice when a turn ends or Claude is waiting for you |
 | `statusline.sh` | draws the status line |
 
-No hook asks you anything or stops the work. Each one points at the problem, Claude fixes it, and
-the work goes on. Every warning is also written to `~/.claude/progress.log`.
+No hook asks you anything. Each one stops the edit or points at the problem, Claude fixes it, and
+the work goes on. Every stop and warning is also written to `~/.claude/progress.log`. OpenCode runs
+the hooks after an edit, so there they can only warn.
 
 ## Folders in this project
 

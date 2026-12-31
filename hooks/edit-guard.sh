@@ -19,11 +19,16 @@
 # edits, the model shall strictly apply the engineering rules/laws without asking for edit
 # permissions or to correct it. it should be in auto-pilot mode with self-control"; "hooks shall
 # point and claude fixes raised problems"), it never prompts: the pointer names every rule the
-# edit adds, its line and its fix, nothing blocks the edit, and Claude fixes the line in its next
-# edit, never routes around it. A technical exception is stated on that line as a comment
+# edit adds, its line and its fix, and Claude fixes the line, never routes around it. A technical exception is stated on that line as a comment
 # `law-exception: <what the technology needs>`, which the scout lists (`note.law-exception`); a
 # line that states one is still pointed at, with the exception quoted, so the final reply can
-# list it. What is already in the file is never pointed at: the block runs over the text being replaced too,
+# list it. 20.0.0, the user's words ("they can't slip from its laws and rules unless i permitted
+# that"): a banned pattern (the `ban`, `sec`, `test` and `clean` rows) STOPS the edit, unless its
+# line states a technical exception or the user's own permission for that rule is on the task line
+# (stop-edit.sh); every other rule, and any edit in a scratch folder outside a repository, is
+# pointed at as before. A second rule is this hook's own, `reuse.same-name` ("i don't want you to
+# ... introduce a new function without checking if it's alreeady existed before"): a new top-level
+# function or class whose name the repository already declares elsewhere. What is already in the file is never pointed at: the block runs over the text being replaced too,
 # and only a count that grows counts (a new file has nothing to compare against, so all of it
 # counts). 9.5 stays the one source of the patterns; this file holds none of them.
 # Exempt, by the law's own definitions: prose, generated files and migrations; test files, except
@@ -41,7 +46,12 @@ here=${BASH_SOURCE[0]%/*}
 . "$here/progress-log.sh"
 # shellcheck source=./path-kind.sh
 . "$here/path-kind.sh"
+# shellcheck source=./stop-edit.sh
+. "$here/stop-edit.sh"
 
+STOP_RULES='^(ban|sec|test|clean)\.'
+# Names a framework or a script convention repeats in every file on purpose.
+SHARED_NAMES='main|init|setup|teardown|default|handler|render|loader|action|layout|page|middleware|register|bootstrap|GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS'
 LAW_SCOUT="${ONELOOP_HOME:-$(cd -P "$here/.." && pwd)}/references/09-implement/9.5-the-law-scout.md"
 TEST_RULES='ban.suppression|test.focused|test.skipped|sec.hardcoded-secret'
 EVIDENCE_CHARS=120
@@ -139,6 +149,7 @@ why() {
     file.refused-word) printf 'a file or folder named data, temp, utils, helpers, misc or the like says nothing; name it for what it holds (2.2)' ;;
     cap.fn-params) printf 'at most 3 parameters; group more into a named type' ;;
     folder.unlisted) printf 'a new top-level folder is a placement decision (2.3): put the file under a folder the map lists, or add the folder to the map first' ;;
+    reuse.same-name) printf 'reuse first: import or extend the one that exists; if it does another job, give the new one a name that says so' ;;
     *) printf 'the code rules refuse %s in production code' "$1" ;;
   esac
 }
@@ -165,20 +176,48 @@ describe() {
   rule=${1%% *}; detail=${1#"$rule $rel:"}; line_no=${detail%%:*}; text=${detail#*:}
   stated=""
   case "$text" in *law-exception:*) stated=" It states its exception: law-exception:${text##*law-exception:}." ;; esac
-  append_log "$project" "guard | edit | fix | $rule | $path | line $line_no of the new text"
+  append_log "$project" "guard | edit | $verdict | $rule | $path | line $line_no of the new text"
   printf '%s at line %s of the new text: %s. The rule: %s.%s' "$rule" "$line_no" "$(printf '%s' "$text" | cut -c1-"$EVIDENCE_CHARS")" "$(why "$rule")" "$stated"
 }
 
-# point <finding lines>: the pointer, one clause per rule; the first LISTED_RULES in full, the
-# rest counted, so a big edit still gets one pointer that can be read.
+# project_root: the repository the file is in; fails for a file in none.
+project_root() {
+  git -C "$(nearest_dir "$path")" rev-parse --show-toplevel 2>/dev/null
+}
+
+# stopping <finding lines>: the findings that stop the edit: a banned pattern with no exception
+# stated on its line and no permission from the user; none for a scratch file in no repository.
+stopping() {
+  home=$(project_root) || { scratch_path "$path" && return 0; home=$cwd; }
+  transcript=$(hook_field '.transcript_path // empty')
+  printf '%s\n' "$1" | grep -E "$STOP_RULES" | grep -v -F 'law-exception:' | while IFS= read -r finding; do
+    user_waived "$home/.oneloop-todos/TODO.md" "$transcript" "${finding%% *}" || printf '%s\n' "$finding"
+  done
+}
+
+# point <finding lines>: the pointer, or the stop when a finding stops the edit (those come
+# first), one clause per rule; the first LISTED_RULES in full, the rest counted, so a big edit
+# still gets one message that can be read.
 point() {
+  stopped=$(stopping "$1")
+  verdict=fix
+  if [ -n "$stopped" ]; then
+    verdict=stop
+    set -- "$(printf '%s\n' "$stopped"; printf '%s\n' "$1" | grep -v -x -F -- "$stopped")"
+  fi
   total=$(printf '%s\n' "$1" | grep -c .)
   clauses=$(printf '%s\n' "$1" | head -n "$LISTED_RULES" | while IFS= read -r finding; do printf ' %s' "$(describe "$finding")"; done)
   more=""
   [ "$total" -gt "$LISTED_RULES" ] && more=" And $((total - LISTED_RULES)) more rule(s) after these."
   breaks="a code-rule break"
   [ "$total" -gt 1 ] && breaks="$total code-rule breaks"
-  emit "engineering law (1.1, 2.2, 3.4): this edit adds $breaks.$clauses$more Fix it now: nothing blocks this edit; fix each named line in your next edit, never route around it. A technical exception stays only as a comment on the line, \`law-exception: <what the technology needs>\`, and is listed in the final reply. The patterns are the law scout's (9.5), run over the edit."
+  found="engineering law (1.1, 2.2, 3.4): this edit adds $breaks.$clauses$more"
+  exception="A technical exception, or a wrong match, stays only as a comment on the line, \`law-exception: <what the technology needs>\`, and is listed in the final reply. The patterns are the law scout's (9.5), run over the edit."
+  if [ "$verdict" = stop ]; then
+    stop_edit "$found Fix each named line, never route around it. $exception"
+  else
+    emit "$found Fix it now: nothing blocks this edit; fix each named line in your next edit, never route around it. $exception"
+  fi
 }
 
 # map_folders <map>: the top-level folders the project map's Key directories list, one per line
@@ -214,8 +253,39 @@ unlisted_folder() {
   printf 'folder.unlisted %s:1:%s/ is not among the Key directories of %s/%s (%s)\n' "$rel" "$folder" "${root##*/}" "${map##*/}" "$(printf '%s' "$listed" | tr '\n' ' ' | sed 's/ $//')"
 }
 
+# declared_names <text file>: `<line>:<name>` for every function or class it declares at the top
+# level, in the shapes of the ECMAScript family, Python, Go, Rust and shell.
+declared_names() {
+  sed -n -E \
+    -e 's/^(export +)?(default +)?(async +)?function\*? +([A-Za-z_][A-Za-z0-9_]*).*/\4/;t show' \
+    -e 's/^(export +)?(default +)?(abstract +)?class +([A-Za-z_][A-Za-z0-9_]*).*/\4/;t show' \
+    -e 's/^(export +)?const +([A-Za-z_][A-Za-z0-9_]*)( *:[^=]*)? *= *(async +)?(\(|function).*/\2/;t show' \
+    -e 's/^(async +)?def +([A-Za-z_][A-Za-z0-9_]*).*/\2/;t show' \
+    -e 's/^(pub +)?(async +)?(func|fn) +([A-Za-z_][A-Za-z0-9_]*).*/\4/;t show' \
+    -e 's/^([a-z_][A-Za-z0-9_]*)\(\) *\{.*/\1/;t show' \
+    -e 'b' -e ':show' -e '=;p' "$1" | paste -d : - -
+}
+
+# same_name: the finding for the first new top-level name another code file of the repository
+# already declares. Only code is judged; a test's own helpers repeat on purpose.
+same_name() {
+  [ "$kind" = code ] || return 0
+  home=$(project_root) || return 0
+  declared_names "$W/old.txt" | cut -d: -f2 > "$W/old.names"
+  declared_names "$W/new.txt" | while IFS=: read -r line_no name; do
+    printf '%s' "$name" | grep -q -x -E "$SHARED_NAMES|.{1,3}" && continue
+    grep -q -x -F -- "$name" "$W/old.names" && continue
+    elsewhere=$(git -C "$home" grep --untracked -n -E "^(export +)?(default +)?(async +|abstract +|pub +)*(function\*?|class|def|func|fn) +$name([^A-Za-z0-9_]|\$)|^(export +)?const +$name( *:[^=]*)? *= *(async +)?(\(|function)|^$name\(\) *\{" -- \
+      ':!*.md' ':!*test*' ':!*spec*' 2>/dev/null | grep -v -F -- "$rel:" | head -n 1 | cut -d: -f1,2)
+    [ -n "$elsewhere" ] || continue
+    printf 'reuse.same-name %s:%s:%s is already declared at %s\n' "$rel" "$line_no" "$name" "$elsewhere"
+    break
+  done
+}
+
 # judge: point at every rule whose count grows from the old text to the new (a new file has no old
-# text, so every finding in it counts), and a new file under a folder the map does not list.
+# text, so every finding in it counts), a new file under a folder the map does not list, and a new
+# function or class whose name already exists.
 judge() {
   new_findings=$(scan new)
   grown=""
@@ -224,7 +294,7 @@ judge() {
     grown=$({ printf '%s\n' "$new_findings" | sed 's/^/new /'; [ -z "$old_findings" ] || printf '%s\n' "$old_findings" | sed 's/^/old /'; } | growths)
   fi
   unlisted=$(unlisted_folder)
-  findings=$(printf '%s\n%s\n' "$grown" "$unlisted" | grep .)
+  findings=$(printf '%s\n%s\n%s\n' "$grown" "$unlisted" "$(same_name)" | grep .)
   [ -z "$findings" ] || point "$findings"
 }
 

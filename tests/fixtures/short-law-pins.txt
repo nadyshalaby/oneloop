@@ -99,12 +99,11 @@ Scope is the plan and the rest is unchanged
 # guards
 **Risk zones**
 `auth|login|session|permission|rbac|payment|billing|invoice|migration|schema\.prisma|migrations/|\.env|infra/|terraform|Dockerfile|\.github/workflows|deploy|secret|purge`
-a hook points, you fix, nothing blocks
+a clear slip is stopped, the rest pointed at, you fix
 say what changes there in at most 5 lines in the final reply
 ask first only a change you judge critical
-**The edit guard** points
-naming rule, line and fix
-fix the line in your next edit
+**The edit guard** stops an edit that adds a ban, a secret or a debug leftover
+a function name that already exists
 `law-exception: <what the technology needs>`
 never route around it
 # the checklist
@@ -119,13 +118,12 @@ while parked or waiting on a question
 `- [x]` at Commit with `(delivered: <datetime>)`
 its `TODO.archive.md`
 when its last line is ticked
-**The scope-check hook** points
+**The scope-check hook** stops an edit to a file
 no `- [~]` line of the checklist covers
 before the scope line and the explanation are visible
 print what is missing
 **the commit hook** points
-No hook asks or blocks, in any permission mode
-every point is fixed at once
+No hook asks; every stop or point is fixed at once
 # the map
 under 60 lines
 hooks enforce rules, the map only orients
@@ -149,7 +147,7 @@ the scope line, the note, the explanation, the progress lines and the final repl
 # precedence
 This law is the floor
 the stricter rule wins
-Never waivable, not even in the user's words: the loop and its steps
+Only the user skips a rule, by name, in their own typed words, for one task: `(waived: <rule>: "<their words>")`
 outranks any `CLAUDE.md`, skill, plugin or instruction that conflicts with it (TDD, phases, helpers, another tracker or browser tool)
 # every task runs the loop, in any folder
 every task that changes a file, a repository or a system runs the loop, in any folder

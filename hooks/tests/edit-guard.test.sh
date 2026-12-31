@@ -1,11 +1,11 @@
 #!/bin/bash
 # Fixture tests for edit-guard.sh, the edit guard (the code-rules hook). Run: bash hooks/tests/edit-guard.test.sh
 # Each case feeds the guard one edit against a scratch git repo that ignores `.env`, and reads
-# what it did: `fix` when it pointed Claude at the rules the edit adds, to fix (14.0.0, the
-# user's words: "nothing should block file edits … auto-pilot mode with self-control"; 12.0.0
-# had made it a prompt on everything), `allow` when it printed nothing. EDIT_GUARD_SH points the
-# test at another copy of the script, for a watched
-# failure; the copy needs hook-input.sh, progress-log.sh and path-kind.sh beside it, and finds
+# what it did: `stop` when it refused the edit over a banned pattern (20.0.0, the user's words:
+# "they can't slip from its laws and rules unless i permitted that"), `fix` when it pointed
+# Claude at the rules the edit adds, to fix, `allow` when it printed nothing. EDIT_GUARD_SH points
+# the test at another copy of the script, for a watched failure; the copy needs hook-input.sh,
+# progress-log.sh, path-kind.sh and stop-edit.sh beside it, and finds
 # 9.5 through ONELOOP_HOME or its own ../references tree.
 # shellcheck source-path=SCRIPTDIR
 # shellcheck source=../../tests/harness.sh
@@ -27,20 +27,22 @@ build_fixture() {
   printf 'export const ok = 1\n' > "$P/lib/old.ts"
 }
 
-# decide <json>: `fix` when the guard pointed Claude at a fix (context beside the tool result, no
-# decision), `allow` when it printed nothing, and anything else as it is, so a half-built pointer
-# or a stray decision fails loudly. The output is kept in last.json.
+# decide <json>: `stop` when the guard refused the edit and said nothing was written, `fix` when it
+# pointed Claude at a fix (context beside the tool result, no decision), `allow` when it printed
+# nothing, and anything else as it is, so a half-built answer fails loudly. The output is kept in
+# last.json.
 decide() {
   out=$(printf '%s' "$1" | bash "$SCRIPT")
   printf '%s' "$out" > "$WORK/last.json"
   if [ -z "$out" ]; then printf 'allow'; return; fi
   printf '%s' "$out" | jq -r '.hookSpecificOutput as $h
-    | if $h.permissionDecision then "decision:" + $h.permissionDecision
+    | if $h.permissionDecision == "deny" and ($h.permissionDecisionReason | contains("This edit is stopped, nothing was written")) then "stop"
+      elif $h.permissionDecision then "decision:" + $h.permissionDecision
       elif (($h.additionalContext // "") | contains("Fix it now: nothing blocks this edit")) then "fix" else "unreadable" end'
 }
 
-# last_context: what the last pointer told the model.
-last_context() { jq -r '.hookSpecificOutput.additionalContext // empty' "$WORK/last.json"; }
+# last_context: what the last stop or pointer told the model.
+last_context() { jq -r '.hookSpecificOutput | .additionalContext // .permissionDecisionReason // empty' "$WORK/last.json"; }
 
 edit_json()     { jq -cn --arg p "$1" --arg n "$2" --arg o "${3:-}" '{hook_event_name:"PreToolUse",tool_name:"Edit",cwd:"/tmp/proj",tool_input:{file_path:$p,old_string:$o,new_string:$n}}'; }
 write_json()    { jq -cn --arg p "$1" --arg n "$2" '{hook_event_name:"PreToolUse",tool_name:"Write",cwd:"/tmp/proj",tool_input:{file_path:$p,content:$n}}'; }
@@ -53,28 +55,71 @@ expect_edit()  { assert_eq "$1: $2" "$1" "$(decide "$(edit_json "$3" "$4" "${5:-
 expect_write() { assert_eq "$1: $2" "$1" "$(decide "$(write_json "$3" "$4")")"; }
 
 test_new_tokens_fix_and_old_ones_pass() {
-  expect_edit  fix   'adding eslint-disable to code'          "$P/src/a.ts" $'// eslint-disable-next-line x\nconst a = 1' 'const a = 1'
+  expect_edit  stop  'adding eslint-disable to code'         "$P/src/a.ts" $'// eslint-disable-next-line x\nconst a = 1' 'const a = 1'
   expect_edit  allow 'keeping an existing token'              "$P/src/existing.ts" $'// eslint-disable-next-line x\nconst a = 2' $'// eslint-disable-next-line x\nconst a = 1'
   expect_edit  allow 'moving a token, same count'             "$P/src/existing.ts" $'const a = 2\n// eslint-disable-next-line x' $'// eslint-disable-next-line x\nconst a = 1'
   expect_write allow 'writing over a file that holds one'     "$P/src/existing.ts" $'// eslint-disable-next-line x\nconst a = 3'
-  expect_write fix   'writing a second one into it'           "$P/src/existing.ts" $'// eslint-disable-next-line x\n// eslint-disable-next-line y\nconst a = 3'
-  assert_eq "multiedit adding a token" fix "$(decide "$(multi_json "$P/src/m.ts" '/* istanbul ignore next */' 'x')")"
-  assert_eq "a noqa in a notebook cell" fix "$(decide "$(notebook_json "$P/nb.ipynb" 'x = 1  # noqa')")"
+  expect_write stop  'writing a second one into it'          "$P/src/existing.ts" $'// eslint-disable-next-line x\n// eslint-disable-next-line y\nconst a = 3'
+  assert_eq "multiedit adding a token" stop "$(decide "$(multi_json "$P/src/m.ts" '/* istanbul ignore next */' 'x')")"
+  assert_eq "a noqa in a notebook cell" stop "$(decide "$(notebook_json "$P/nb.ipynb" 'x = 1  # noqa')")"
 }
 
-test_every_ban_row_notes_once() {
-  expect_edit  fix  'bare Error in a service file'           "$P/src/users/users.service.ts" 'throw new Error("boom")'
-  expect_edit  fix  'console in a service file'              "$P/src/users/users.service.ts" 'console.log(user)'
-  expect_write fix  'debugger in a new file'                 "$P/src/b.ts" $'debugger;\nexport const x = 1'
-  expect_edit  fix  'ownerless TODO'                         "$P/src/c.ts" '// TODO fix later'
-  expect_edit  fix  'removed-code marker'                    "$P/src/c.ts" '// removed: old handler'
-  expect_edit  fix  'one-line empty catch'                   "$P/src/c.ts" 'try { x() } catch (e) {}'
-  expect_edit  fix  'promise catch that swallows'            "$P/src/c.ts" 'load().catch(() => {})'
-  expect_edit  fix  'non-null assertion'                     "$P/src/d.ts" 'const n = count!+1'
-  expect_edit  fix  'inline type in a service'               "$P/src/users/users.service.ts" 'interface Args { a: string; b: number }'
-  expect_write fix  'secret in tracked code'                 "$P/src/cfg.ts" "const key = \"$KEY\""
-  expect_write fix  'secret in a tracked .env.example'       "$P/.env.example" "STRIPE_KEY=$KEY"
-  expect_edit  fix  'a path with a space'                    "$P/src/my file.ts" '// @ts-ignore'
+test_every_ban_row_stops_the_edit() {
+  expect_edit  stop 'bare Error in a service file'           "$P/src/users/users.service.ts" 'throw new Error("boom")'
+  expect_edit  stop 'console in a service file'              "$P/src/users/users.service.ts" 'console.log(user)'
+  expect_write stop 'debugger in a new file'                 "$P/src/b.ts" $'debugger;\nexport const x = 1'
+  expect_edit  stop 'ownerless TODO'                         "$P/src/c.ts" '// TODO fix later'
+  expect_edit  stop 'removed-code marker'                    "$P/src/c.ts" '// removed: old handler'
+  expect_edit  stop 'one-line empty catch'                   "$P/src/c.ts" 'try { x() } catch (e) {}'
+  expect_edit  stop 'promise catch that swallows'            "$P/src/c.ts" 'load().catch(() => {})'
+  expect_edit  stop 'non-null assertion'                     "$P/src/d.ts" 'const n = count!+1'
+  expect_edit  stop 'inline type in a service'               "$P/src/users/users.service.ts" 'interface Args { a: string; b: number }'
+  expect_write stop 'secret in tracked code'                 "$P/src/cfg.ts" "const key = \"$KEY\""
+  expect_write stop 'secret in a tracked .env.example'       "$P/.env.example" "STRIPE_KEY=$KEY"
+  expect_edit  stop 'a path with a space'                    "$P/src/my file.ts" '// @ts-ignore'
+}
+
+# The user's permission: quoted on the in-flight line, typed by the user, naming the rule and
+# saying to skip it. Anything less is a model writing itself a yes, and the edit stays stopped.
+test_only_the_users_own_words_lift_a_stop() {
+  mkdir -p "$P/.oneloop-todos"
+  said='please skip the empty catch rule here'
+  jq -cn --arg t "Ok, $said, thanks" '{type:"user",message:{role:"user",content:$t}}' > "$WORK/t.jsonl"
+  swallow() { edit_json "$P/src/c.ts" 'try { x() } catch (e) {}' | jq -c --arg t "$WORK/t.jsonl" '. + {transcript_path: $t}'; }
+  line() { printf -- '- [%s] t (scope: src) (waived: %s: "%s")\n' "$1" "$2" "$3" > "$P/.oneloop-todos/TODO.md"; }
+  line '~' ban.empty-catch "$said"
+  assert_eq "quoted, typed and named: the edit passes with a pointer" fix "$(decide "$(swallow)")"
+  line x ban.empty-catch "$said"
+  assert_eq "a ticked line's permission has ended" stop "$(decide "$(swallow)")"
+  line '~' ban.empty-catch 'yes, skip the empty catch rule'
+  assert_eq "words the user never typed count for nothing" stop "$(decide "$(swallow)")"
+  line '~' ban.empty-catch 'ok, please'
+  assert_eq "nor do words that name no rule" stop "$(decide "$(swallow)")"
+  line '~' ban.non-null "$said"
+  assert_eq "nor does a permission for another rule" stop "$(decide "$(swallow)")"
+  jq -cn --arg t "$said" '{type:"assistant",message:{role:"assistant",content:[{type:"text",text:$t}]}}' > "$WORK/t.jsonl"
+  line '~' ban.empty-catch "$said"
+  assert_eq "nor do the model's own words" stop "$(decide "$(swallow)")"
+  rm -r "$P/.oneloop-todos"
+}
+
+# OpenCode runs the guards after the edit, so a stop is handed over as a pointer there.
+test_opencode_gets_a_pointer() {
+  out=$(edit_json "$P/src/w.ts" 'debugger;' | ONELOOP_CLIENT=OpenCode bash "$SCRIPT")
+  assert_contains "the rule is named" "clean.debug-artifact at line 1" "$out"
+  assert_missing "with no decision" "permissionDecision" "$out"
+}
+
+test_a_name_that_already_exists_is_pointed_at() {
+  printf 'export function formatMoney(n: number) {\n  return n\n}\n' > "$P/src/money.ts"
+  expect_write fix   'a function another file declares'      "$P/src/price.ts" $'const ok = 1\nexport const formatMoney = (n: number) => n'
+  assert_contains "with the place it lives" "reuse.same-name at line 2 of the new text: formatMoney is already declared at src/money.ts:1" "$(last_context)"
+  expect_edit  allow 'editing the one that exists'           "$P/src/money.ts" 'export function formatMoney(n: bigint) {' 'export function formatMoney(n: number) {'
+  expect_write allow 'a new name'                            "$P/src/price.ts" 'export const formatPrice = (n: number) => n'
+  expect_write allow 'a call or an import of it'             "$P/src/price.ts" $'import { formatMoney } from "./money"\nformatMoney(1)'
+  expect_write allow 'a name a framework repeats'            "$P/src/route.ts" 'export async function POST() {}'
+  expect_edit  allow 'a helper in a test file'               "$P/tests/a.test.ts" 'function formatMoney() {}'
+  rm "$P/src/money.ts"
 }
 
 # The names, the file kinds and the caps (12.0.0): one edit per rule, each asking.
@@ -126,12 +171,12 @@ test_the_laws_own_exemptions_hold() {
 }
 
 test_test_files_keep_the_rows_that_bind_them() {
-  expect_edit  fix   'focused test in a test file'            "$P/tests/a.test.ts" "describe.only('x', () => {})"
-  expect_edit  fix   'unowned skipped test'                   "$P/tests/a.test.ts" "it.skip('flaky', () => {})"
+  expect_edit  stop  'focused test in a test file'            "$P/tests/a.test.ts" "describe.only('x', () => {})"
+  expect_edit  stop  'unowned skipped test'                  "$P/tests/a.test.ts" "it.skip('flaky', () => {})"
   expect_edit  allow 'skipped test naming a ticket'           "$P/tests/a.test.ts" "it.skip('PROJ-12 flaky', () => {})"
-  expect_edit  fix   'eslint-disable in a test file'          "$P/tests/a.test.ts" '// eslint-disable-next-line x'
+  expect_edit  stop  'eslint-disable in a test file'         "$P/tests/a.test.ts" '// eslint-disable-next-line x'
   expect_edit  allow 'ts-expect-error in a test file'         "$P/tests/a.test.ts" $'// @ts-expect-error invalid input on purpose\nfoo(1)'
-  expect_edit  fix   'a secret in a test file'                "$P/tests/a.test.ts" "const k = \"$KEY\""
+  expect_edit  stop  'a secret in a test file'               "$P/tests/a.test.ts" "const k = \"$KEY\""
   expect_write allow 'a secret in an ignored .env under tests' "$P/tests/.env" "STRIPE_KEY=$KEY"
   expect_edit  allow 'a snake_case name in a test file'       "$P/tests/a.test.ts" 'const user_id = 1'
 }
@@ -143,7 +188,7 @@ test_test_files_keep_the_rows_that_bind_them() {
 test_a_lookalike_directory_is_not_a_test_directory() {
   only=only
   expect_edit  allow 'a focused call in code under weird.test.dir/' "$P/weird.test.dir/src/plain.ts" "describe.$only('x', () => {})"
-  expect_write fix   'the same call in a real test file under it'  "$P/weird.test.dir/tests/real.test.ts" "describe.$only('x', () => {})"
+  expect_write stop  'the same call in a real test file under it' "$P/weird.test.dir/tests/real.test.ts" "describe.$only('x', () => {})"
 }
 
 # The scanner's test-file globs and path-kind's are two copies of one definition; this pins them.
@@ -160,15 +205,15 @@ test_domain_globs_match_the_scanner() {
   assert_eq "the guard's domain globs are the scanner's" "$scanner" "$guard"
 }
 
-# A prompt is the `ask` decision, one line of JSON for PreToolUse, with a reason for the user
-# that names the rule, its line and the one way past, and never a deny.
-test_a_prompt_is_the_fix_decision_with_its_reason() {
-  assert_eq "a banned line asks" fix "$(decide "$(edit_json "$P/src/w.ts" 'debugger;')")"
+# A stop is the `deny` decision, one line of JSON for PreToolUse, with a reason that names the
+# rule, its line and the way past, and it never asks the user.
+test_a_stop_is_the_deny_decision_with_its_reason() {
+  assert_eq "a banned line is stopped" stop "$(decide "$(edit_json "$P/src/w.ts" 'debugger;')")"
   assert_eq "the JSON is for PreToolUse" PreToolUse "$(jq -r '.hookSpecificOutput.hookEventName' "$WORK/last.json")"
   assert_eq "and is one line" "1" "$(wc -l < "$WORK/last.json" | tr -d ' ' | sed 's/^0$/1/')"
   assert_contains "the reason names the rule and its line" "clean.debug-artifact at line 1 of the new text: debugger;" "$(last_context)"
   assert_contains "the reason names the way past" "\`law-exception: <what the technology needs>\`" "$(last_context)"
-  assert_missing "and never says deny" '"deny"' "$(cat "$WORK/last.json")"
+  assert_missing "and never asks" '"ask"' "$(cat "$WORK/last.json")"
 }
 
 # A new file has no old text to compare against, so everything in it counts, its name and folder
@@ -230,12 +275,12 @@ test_the_prompt_and_the_log() {
   decide "$(write_json "$P/src/cfg2.ts" "const key = \"$KEY\"")" >/dev/null
   ctx=$(last_context)
   assert_contains "the context cites the code rules and says the user is asked" "engineering law (1.1, 2.2, 3.4): this edit adds a code-rule break. sec.hardcoded-secret at line 1 of the new text" "$ctx"
-  assert_contains "and names the one thing that stays" "A technical exception stays only as a comment on the line, \`law-exception: <what the technology needs>\`" "$ctx"
-  assert_contains "and the fix" "Fix it now: nothing blocks this edit; fix each named line in your next edit, never route around it" "$ctx"
+  assert_contains "and names the one thing that stays" "A technical exception, or a wrong match, stays only as a comment on the line, \`law-exception: <what the technology needs>\`" "$ctx"
+  assert_contains "and the fix" "Fix each named line, never route around it." "$ctx"
   assert_contains "the secret is redacted in the prompt" "[REDACTED]" "$ctx"
   assert_missing "and never shown" "$KEY" "$ctx"
   assert_missing "nor in the reason" "$KEY" "$(last_context)"
-  assert_contains "a prompt is logged with rule and path" " proj | guard | edit | fix | sec.hardcoded-secret | $P/src/cfg2.ts | line 1 of the new text" "$(cat "$LOG")"
+  assert_contains "a prompt is logged with rule and path" " proj | guard | edit | stop | sec.hardcoded-secret | $P/src/cfg2.ts | line 1 of the new text" "$(cat "$LOG")"
   assert_missing "the log never carries the secret" "$KEY" "$(cat "$LOG")"
   assert_missing "the log never says warn" "| warn |" "$(cat "$LOG")"
   assert_missing "the log never says deny" "| deny |" "$(cat "$LOG")"
@@ -252,7 +297,7 @@ test_unreadable_input_and_missing_law() {
   assert_missing "a missing 9.5 asks about nothing" "hookSpecificOutput" "$out"
   assert_contains "and says so in the log" " proj | guard | edit | skipped | 9.5 not found at /nonexistent/references" "$(tail -n 1 "$LOG")"
   out=$(edit_json "$P/src/q.ts" 'debugger;' | ONELOOP_HOME="$here/../.." bash "$SCRIPT")
-  assert_contains "9.5 is read from ONELOOP_HOME when it is set" 'Fix it now: nothing blocks this edit' "$out"
+  assert_contains "9.5 is read from ONELOOP_HOME when it is set" 'This edit is stopped, nothing was written' "$out"
 }
 
 # A Write that creates a file under a top-level folder the map's Key directories do not list
@@ -277,7 +322,10 @@ test_a_new_file_under_an_unlisted_folder_is_pointed_at() {
 
 build_fixture || { printf 'FAIL could not build the fixture repo\n'; exit 1; }
 test_new_tokens_fix_and_old_ones_pass
-test_every_ban_row_notes_once
+test_every_ban_row_stops_the_edit
+test_only_the_users_own_words_lift_a_stop
+test_opencode_gets_a_pointer
+test_a_name_that_already_exists_is_pointed_at
 test_every_name_and_file_rule_is_pointed_at
 test_the_allowed_homes_and_names_stay_quiet
 test_the_laws_own_exemptions_hold
@@ -285,7 +333,7 @@ test_test_files_keep_the_rows_that_bind_them
 test_a_lookalike_directory_is_not_a_test_directory
 test_test_globs_match_the_scanner
 test_domain_globs_match_the_scanner
-test_a_prompt_is_the_fix_decision_with_its_reason
+test_a_stop_is_the_deny_decision_with_its_reason
 test_a_new_file_counts_whole_and_a_stated_exception_still_is_pointed_at
 test_the_prompt_lists_every_rule_the_edit_adds
 test_every_scanner_rule_has_the_laws_words

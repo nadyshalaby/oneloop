@@ -2,6 +2,21 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **20.0.0**: A clear slip is stopped, no longer only pointed at, at the user's ask ("make oneloop to
+  overcontrol and manage LLMs so they can't slip from its laws and rules unless i permitted that"; asked
+  how hard, they chose "Block the clear ones" and "Yes, for one task only"). **Stopped before anything is
+  written**: an edit with no task in flight, an edit to a file outside the task's scope, and a banned
+  pattern (a suppression, an empty catch, a secret, a focused or skipped test, a debug leftover); each
+  stop names the fix and the way past it. Names, file kinds, caps, risk zones, the shell guard and the
+  commit hook still point. **New pointer, `reuse.same-name`**: a new top-level function or class whose
+  name another code file already declares ("i don't want you to ... introduce a new function without
+  checking if it's alreeady existed before"). **The user's word can skip a rule again**, for one task:
+  `(waived: <rule>: "<their words>")` on the task line, and the guard looks for those words in the
+  messages the user typed, so a model cannot write itself a yes. New shared `hooks/stop-edit.sh`.
+  **What is loosened**: "Never waivable, not even in the user's words" is gone, and with it the
+  protection against a quick yes, on git safety too. **Limits**: a guard matches patterns, so too much
+  code or a wrong design stays a written rule, and OpenCode runs the guards after an edit, so there they
+  only point. The core law went from 13,796 to 13,777 characters; the code rules stay 8,588.
 - **19.1.0**: Four rules the user had to repeat are now in the core law. **No guesses** (1.5): a permission,
   a blocker, a cause or a workaround is tried for real, safely, before it is reported or built on; a
   button, a role name or a doc proves nothing, and what could not be tried is said with the reason ("there's
