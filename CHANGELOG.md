@@ -2,6 +2,18 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **19.1.0**: Four rules the user had to repeat are now in the core law. **No guesses** (1.5): a permission,
+  a blocker, a cause or a workaround is tried for real, safely, before it is reported or built on; a
+  button, a role name or a doc proves nothing, and what could not be tried is said with the reason ("there's
+  no place for guesses or hypothysis in our dictionary only act and test"). **Nothing extra** (1.9): the
+  simplest thing that meets the goal ("no overengineering things ... controll the ambition"). **Reuse
+  first** (Edit): above every other code rule, grep the repo before a new function, type, component or
+  file, paste the search, extend what is found ("mandate reusability and abstraction over any other
+  rule"); safety, git and proof stay above it, and no layer is built for a use that does not exist yet.
+  **Clean up** (Commit): temp files, test data and programs go before the final reply. To make room the
+  core's 1.2 Mindset left: root cause and reuse are in 1.5 and Edit, input edges in 1.10, hot paths and
+  layers in the code rules, one recommendation in 1.4; its long form stays. No rule is loosened. The core
+  law went from 13,799 to 13,796 characters; the code rules stay 8,588.
 - **19.0.0**: The diagrams skill builds every diagram from scratch with its own code, at the user's ask
   ("I don't want you to use excalidraw at all and please remove it for the skill, only we rely on the
   custom approach of building it from scratch"; "the skill should have all the instructions of building

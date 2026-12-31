@@ -35,7 +35,9 @@ Memory is a hypothesis
 search for the family
 find every reader
 name the tier
-did not reach
+did not reach or could not try, and why
+**No guesses:** a permission, blocker, cause or workaround is tried for real, safely, before you report or build on it
+a button, role name or doc proves nothing
 # questions and decisions
 `AskUserQuestion`
 `(Recommended)`
@@ -64,7 +66,8 @@ all of it reply text the user sees, before the first edit: thinking is invisible
 **Progress line**, before each step
 ✅ on the done ones, 🔵 on the current, ⚪ on the rest
 # the loop: edit
-One grep for an existing component or util to reuse
+**Reuse first**, above every other code rule: before a new function, type, component or file, grep the repo for one, paste the search, extend what you find
+Clean up your temp files, test data and programs
 The smallest diff that satisfies the request
 no refactor outside the scoped files
 **Code first:** write the working code
@@ -134,6 +137,7 @@ only after grep has failed twice
 never a `fork`, never a builder or a reviewer
 # one goal, pace, principles
 exactly one main goal
+**Nothing extra:** the simplest thing that meets the goal; no feature, option, layer or file nobody asked for
 `file:line`
 Drift check
 Read the whole thing
