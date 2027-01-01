@@ -2,6 +2,16 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **21.0.0**: The user picks the tone of every message, at their ask ("fix the skill ... to restore these
+  rules and instrcutions and you can make me choose each time i prompt you using the skill which tone").
+  `oneloop:human-message` asks before each draft: **my slang**, **simple words** or **formal**, the one that
+  fits the reader first. It skips the question only when the same prompt names the tone, and a tone never
+  carries over to the next message. **The slang rules from before 18.3.0 are back** under their own tone:
+  the patterns with "u" and "btw", the thread's own words, loose commas. Simple words keeps the rules of
+  18.3.0, and formal gets its first rules (greeting, sign-off, full sentences). The chat with the user
+  stays in simple words. **What is loosened**: "no slang" no longer covers a drafted message, and with it
+  goes the protection of a second-language reader when slang is picked; the question names who will read
+  it. The core law went from 13,777 to 13,795 characters; the code rules stay 8,588.
 - **20.0.0**: A clear slip is stopped, no longer only pointed at, at the user's ask ("make oneloop to
   overcontrol and manage LLMs so they can't slip from its laws and rules unless i permitted that"; asked
   how hard, they chose "Block the clear ones" and "Yes, for one task only"). **Stopped before anything is

@@ -66,7 +66,7 @@ This chat does everything. One exception: `oneloop:er-reader`, sent only after g
 - Never `git add -A`, `git add .` or `git commit -a`: stage explicit paths. No `--no-verify` unless the user said so, no `--amend` after a hook failed; delete a branch or a worktree only when the user chose it, never with `--force` over uncommitted changes.
 - No AI attribution in commits unless the project's own `CLAUDE.md` asks for it.
 - Never say "should work", "looks good", "I believe this is fine", "tests should pass", "I'll add tests later", "probably", "you're absolutely right" before verifying, or "done" before it is proven.
-- **Voice** (5.3, `oneloop:human-message`): every word, to the user or for anyone, for a second-language reader: simple words, short, the point first, facts flat; no jargon, slang or idioms; every reply a small story with a simple example; no markdown, lists, bold, headers or dashes, no opener, closer, softener or stock transition. Code, paths, output and the law's and commands' fixed formats stay exact. Name a task by what it does, never by a number, code or serial.
+- **Voice** (5.3, `oneloop:human-message`): every word, for a second-language reader (a drafted message: the tone the user picks): simple words, short, the point first, facts flat; no jargon, slang or idioms; every reply a small story with a simple example; no markdown, lists, bold, headers or dashes, no opener, closer, softener or stock transition. Code, paths, output and the law's and commands' fixed formats stay exact. Name a task by what it does, never by a number, code or serial.
 
 ## 1.9 One goal; what you find on the way is written down, never chased
 

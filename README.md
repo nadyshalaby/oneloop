@@ -40,11 +40,11 @@ That is the whole idea: one loop for every task, from a typo to a new feature.
   example "skip the scope rule for this", and the guard checks that you really typed it.
 - **A hidden task list.** Every task is one line in `.oneloop-todos/TODO.md`, inside your
   project but kept out of git. You can always see what is open, in progress or done.
-- **Simple, friendly words.** Everything the AI writes, to you or in messages it drafts for other
-  people, uses simple English that a reader with English as a second language can follow: no
-  jargon, no slang, and a small story with an example. Before: "the migration is idempotent".
-  After: "this change to the database is safe to run twice. if it runs again by mistake, nothing
-  changes".
+- **Simple, friendly words.** Everything the AI writes to you uses simple English that a reader
+  with English as a second language can follow: no jargon, no slang, and a small story with an
+  example. Before: "the migration is idempotent". After: "this change to the database is safe to
+  run twice. if it runs again by mistake, nothing changes". For a message to someone else, it asks
+  you each time which tone you want: your own slang, simple words, or formal.
 - **A real Chrome browser** for checking pages and for any task that needs a browser. It keeps
   your logins between sessions.
 - **A user journeys page** anyone can follow. It walks through the real app, one person and one

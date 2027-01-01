@@ -197,7 +197,8 @@ A page's smoke test, a browser task and research that needs a browser
 the map's commands run as written
 # voice: every word, for a second-language reader, a small story with an example (5.3, the human-message skill)
 **Voice** (5.3, `oneloop:human-message`)
-every word, to the user or for anyone, for a second-language reader
+every word, for a second-language reader
+a drafted message: the tone the user picks
 simple words, short, the point first, facts flat
 no jargon, slang or idioms
 every reply a small story with a simple example
