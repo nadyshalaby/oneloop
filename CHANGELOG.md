@@ -2,6 +2,17 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **22.0.0**: The slang tone follows how Egyptians really write casual English, and mixes its habits, at
+  the user's ask ("enrish the skill for common expressions and practices that people usually use while
+  writing. Please mix and randomize all rules and don't stick to one format as a bible"; "i mean english
+  words not franco"). One fixed list of patterns is now a table of habits to pick a different few from each
+  time, the same news written five ways, and a look back at the last drafts so no two sound alike. **Go
+  light** comes from data: in 30 chats of 60 Egyptians short forms were under 2 words in 100, "u" 42 of 101
+  (Abdelreheem 2024); the dropped "is" and "the" come from 300 messages (La Causa, Currents 7-8). Five
+  threads on r/Egypt were read too, mostly normal English. **What is loosened**, in slang only: one small
+  grammar slip a message, and an opener such as "nice" when the user opens that way, so a draft is a little
+  less polished. Names, numbers, dates and links stay exact. Simple words, formal and both law files are
+  unchanged (13,795 and 8,588 characters).
 - **21.0.0**: The user picks the tone of every message, at their ask ("fix the skill ... to restore these
   rules and instrcutions and you can make me choose each time i prompt you using the skill which tone").
   `oneloop:human-message` asks before each draft: **my slang**, **simple words** or **formal**, the one that

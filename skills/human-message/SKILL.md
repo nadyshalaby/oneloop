@@ -47,7 +47,8 @@ thread) and copy what the user and the other person actually do:
 - Emoji or not, and which.
 - In slang only, their words too: "yes" vs "yeah", "ok" vs "OK", "u" vs "you", "I think", "just", "so".
 
-In slang, the user's own messages are the model. In simple words, copy the shape and never the
+In slang, the user's own messages are the model, the ones they typed in this session too, for the
+sound and never for the content. In simple words, copy the shape and never the
 slang: the thread says "u", the draft says "you". If there is no thread to read, use the patterns
 of the tone.
 
@@ -61,29 +62,64 @@ of the tone.
   may not yet have the required ports enabled".
 - **Short.** Most messages are under 25 words. Rarely over 50.
 
+In slang these are habits, not laws: now and then a message runs long, or starts with "ok so".
+
 ## Tone: my slang
 
-The user, typing fast in a chat between two things. These are made up, but they have the exact
-sound of how the user and their colleagues write:
+The user, typing fast in a chat between two things: the casual English of an Egyptian team.
+English words; Arabic ones ("isa", "ya3ni") only when the thread already has them.
 
-- "yes they are still waiting on my answer"
-- "u should get access to the repo and the board"
-- "the board gives u the wiki automatically I believe"
-- "so I think they kept it locked until we answer them so they know what to open"
-- "I updated point number 3 does that cover what you need ?"
-- "Yes indeed we can't see the staging servers"
-- "sorry and the test account also"
-- "I think it is very limited and everything needs an extension to work."
-- "no roles. sharing there means you send your screenshot 😂"
-- "OK no problem. Just we need to close the open points for now and everything will be fine after that"
-- "Let's have the call now"
+**Nothing below is a fixed format.** Nobody writes two messages the same way, so no list here is
+a recipe:
 
-Its own rules:
+- For each message take a few of the habits, a different few than last time, and leave the rest
+  out. Some messages have none: plain short English is slang too.
+- Mix inside one message as well. "you" in one line and "u" in the next is normal, and so is one
+  line with a full stop and one without.
+- **Go light.** In 30 real chats of 60 Egyptians, short forms were under 2 words in 100, and "u"
+  was 42 of the 101 found. So one or two in a short message, never one in every sentence. The
+  thread decides: when the user writes more of them there, follow the user.
+- Read the draft beside the last two or three. Same first word, same length or the same trick
+  again: write it another way.
 
-- **Loose punctuation and casing.** Lowercase starts are normal, the last full stop is often
-  missing, commas get skipped. Keep it, but don't invent typos.
-- **Plain little connectors:** so, but, just, also, I think, I believe, btw.
+Habits to pick from:
+
+| Habit | Seen as |
+|---|---|
+| Short forms | u, ur, r, btw, plz, pls, thx, coz, cuz, bro, lol, asap; the same word is spelled another way next time: ok, okay, OK |
+| How it starts | straight with the point; "so", "btw", "guys", "ok so", "sorry", "yes indeed"; only the name |
+| How it asks | "can u check it ?", "plz check it when you can", "any updates ?", "does that cover what you need" |
+| How it agrees | "ok", "sure", "done", "yes exactly", "no problem", alone on a line |
+| How it ends | nothing at all; "tell me if anything is broken"; "thx" |
+| Punctuation | no last full stop, skipped commas, "?" after a space, "..." between two thoughts, a new line in place of a comma |
+| Capitals | a lowercase start, "i" for "I", or perfectly normal ones |
+| Arabic rhythm | "just we need to close it", "it is working from Monday", a dropped "the" or "is": "server up now" |
+| Feeling | one 😂 or "lol" on its own line; "thank youuu" between friends; never with bad news |
+| Small words | so, but, just, also, I think, I believe; "will" far more than "gonna" |
+
+The same news, five ways, all right:
+
+- "test server is up, u can try it now"
+- "guys the test server is back. plz try it when you can and tell me if anything is broken"
+- "btw it works again 😂 it was only the disk"
+- "Test server is up now. I will check the logs tomorrow coz it was the disk again"
+- "done
+  try it now"
+
+More of the sound, made up: "yes they are still waiting on my answer", "I updated point number 3
+does that cover what you need ?", "sorry and the test account also", "OK no problem. Just we need
+to close the open points for now and everything will be fine after that", "Let's have the call now".
+
+The limits, and these do hold:
+
+- It is never a costume. At most one grammar slip in a message, only where nobody can read it
+  wrong, and no invented spelling mistakes.
+- Names, numbers, dates, links and who does what stay exact and clear.
 - Words the two of them share need no explaining: "repo", "staging", "the ports".
+
+The numbers: Abdelreheem 2024, "Arabic-English Code-Switching in Egyptian Computer-Mediated
+Communication" (Eger Journal of English Studies). The dropped "is" and "the": La Causa, "Currents"
+7-8, 300 messages. The other habits are common ones nobody counted, so the thread wins over them.
 
 ## Tone: simple words
 
@@ -127,7 +163,7 @@ correct sentences:
 - **Acknowledgement openers.** Don't start with "Makes sense", "Looks good", "Sounds good",
   "Got it", "Great", "Perfect", "Totally", "Good point", "Thanks for this", "Nice". These
   are fine only as the whole message ("perfect", "ok no problem"), never as a lead-in to a
-  longer one.
+  longer one. In slang, one may open a message now and then when the user does it in the thread.
 - Openers like "Quick update", "Just a heads up", "Hey team", "Here's the thing", "FYI",
   "To be clear", "One thing though".
 - Softeners stacked on suggestions: "maybe it might be good to", "you could consider",
