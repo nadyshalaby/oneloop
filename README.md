@@ -189,12 +189,12 @@ edit.
 | `scope-check.sh` | stops an edit with no open task or outside the task's files, and warns at one before the file list is shown, in any folder |
 | `commit-check.sh` | warns at a commit while a task is still open, or while the task list is not kept out of git |
 | `shell-write-check.sh` | warns when a terminal command writes a file the other guards can't see, or changes files with no task open |
-| `moments.sh` | says a rule again right when it is needed: before a push, a change on a live server, a test run, a delete or browser work, once per session |
+| `moments.sh` | says a rule again when it is needed, once per session: it stops the first push, live server change and folder delete one time to show the rule, and shows one beside the first test run and browser work |
 | `edit-guard.sh` | stops an edit with a banned pattern, warns at other broken coding rules and at a new function whose name already exists, and says how to fix it |
 | `progress-notify.sh` | keeps a progress log and shows a desktop notice when a turn ends or Claude is waiting for you |
 | `statusline.sh` | draws the status line |
 
-No hook asks you anything. Each one stops the edit or points at the problem, Claude fixes it, and
+No hook asks you anything. Each one stops the step or points at the problem, Claude fixes it, and
 the work goes on. Every stop and warning is also written to `~/.claude/progress.log`. OpenCode runs
 the hooks after an edit, so there they can only warn.
 

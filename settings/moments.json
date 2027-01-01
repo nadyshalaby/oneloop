@@ -1,26 +1,31 @@
 [
   {
     "name": "push",
+    "stop": true,
     "when": "(^|[^[:alnum:]_])git( +-[^ ]+( +[^ -][^ ]*)?)* +push( |;|$)",
     "say": "a push (1.11). Before it: the checks of the WHOLE repository on this exact commit, not only of the part you changed; list every file that goes out and read it against the project's rules on what may leave; push only what the user said yes to. After it: compare the remote commit with yours, update the pull request, and read the result of the build it starts."
   },
   {
     "name": "live",
+    "stop": true,
     "when": "(^|[^[:alnum:]_])(docker +push|kubectl +(apply|create|delete|patch|rollout|scale|set)|helm +(install|upgrade|uninstall)|terraform +(apply|destroy)|az +vm +run-command|ssh +[^ ;]+ +[^ ;])",
     "say": "a live system (1.11). The user's yes covers this change and no other. Look at what is there before you change it, and know the way back. After it: real requests against it, clean logs, a restart when it has to survive one, and every temporary key or access you made deleted."
   },
   {
     "name": "tests",
+    "stop": false,
     "when": "(^|[^[:alnum:]_])((pnpm|npm|yarn|bun)( +-[^ ]+( +[^ -][^ ]*)?)*( +run)? +test|jest|vitest|pytest|(go|cargo|dotnet) +test)( |:|;|$)",
     "say": "a test run (Check, 1.5). Run the tests of every package that uses what you changed, not only its own. Green tests do not prove the feature: then use it for real once, with a right input, a wrong one and an empty one, and compare every number it shows with your own count from the source."
   },
   {
     "name": "delete",
+    "stop": true,
     "when": "(^|[^[:alnum:]_])(rm +-[a-zA-Z]*[rR]|docker +(volume +rm|system +prune|rm|rmi)|git( +-C +[^ ]+)? +(worktree +remove|branch +-[dD]))",
     "say": "a delete (1.7). Look at the target first, and delete only what you made in this task or what the user named. A folder, container or branch you did not make stays."
   },
   {
     "name": "browser",
+    "stop": false,
     "when": "browse\\.mjs",
     "say": "the browser (oneloop:browser). Read the site's notes first. What a page SHOWS after an action is the proof, never that the command ended. A message for a person is typed into the box and read back, and the user sends it. When the job ends, note what you learned for the site and close your tabs."
   }

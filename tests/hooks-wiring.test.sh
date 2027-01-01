@@ -3,7 +3,7 @@
 # reaches it through the plugin root Claude Code expands (`${CLAUDE_PLUGIN_ROOT}/hooks/`), every
 # hook script that reads Claude Code's event input is wired to an event, the fragment sets no
 # status line (a plugin cannot; tools/setup-statusline.sh does), the hooks that reach the Bash
-# tool are the commit check, the shell guard and the moments (they point, never block; git safety
+# tool are the commit check, the shell guard (both point, never block) and the moments (a stop once per moment; git safety
 # itself binds through the law), the prompt hook carries no matcher, because UserPromptSubmit takes none, and the loop's
 # hooks sit where the law puts them (the law, in two parts, on every session start; the one-line reminder
 # alone on every prompt; the risk-zone prompt, the scope check, the code rules and the

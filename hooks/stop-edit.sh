@@ -1,5 +1,6 @@
 #!/bin/bash
-# Shared by the scope check and the edit guard: how a clear slip is stopped before anything is
+# Shared by the scope check, the edit guard and the moments hook (which stops a command once, to
+# say its rule in time): how a clear slip is stopped before anything is
 # written, and the one thing that lifts a stop besides the fix, the user's own permission
 # (20.0.0, the user's words: "they can't slip from its laws and rules unless i permitted that";
 # asked how hard, they chose to block the clear ones and let their word skip a named rule for
@@ -45,12 +46,15 @@ user_waived() {
   user_words "$2" | grep -q -F -- "${quoted% }"
 }
 
-# stop_edit <text>: refuses the edit and tells Claude why.
-stop_edit() {
+# stop_call <text> <way past it>: refuses the tool call, and tells Claude why and how to go on.
+stop_call() {
   if [ "${ONELOOP_CLIENT:-}" = OpenCode ]; then
     jq -cn --arg c "$1" '{hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$c}}'
   else
-    jq -cn --arg c "$1 This edit is stopped, nothing was written: fix it, then send it again." \
+    jq -cn --arg c "$1 $2" \
       '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$c}}'
   fi
 }
+
+# stop_edit <text>: refuses the edit and tells Claude why.
+stop_edit() { stop_call "$1" "This edit is stopped, nothing was written: fix it, then send it again."; }

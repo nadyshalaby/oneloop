@@ -2,6 +2,13 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **23.1.0**: The first push, live change and delete of a session is stopped once, with its rule, at the
+  user's choice ("Stop the first one, once"). Tried on 23.0.0, a fresh session pushed first and read the
+  push rules after, because Claude Code shows a hook's text beside the command's result. Now nothing runs
+  the first time, and the same command sent again goes through; a compaction starts the count again. Test
+  runs and browser work are still never stopped, and OpenCode can only say the rule. A stop that can't be
+  saved is no stop, so a command is never stuck. No rule is loosened. The core law went from 13,798 to
+  13,792 characters; the code rules stay 8,588.
 - **23.0.0**: The lessons of one long session, and each rule said at the moment it applies, at the user's
   ask ("update the oneloop plugin workflow with the lessons learnt from this session"; "enhance the harness
   of the plugin in away it recognize all laws and rules when they need to be applied"). **New hook,

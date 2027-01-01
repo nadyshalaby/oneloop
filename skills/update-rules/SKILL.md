@@ -56,8 +56,10 @@ hook stops only a clear slip, points at the rest, and never asks (the law, Guard
   follow-up and reported, not fixed inside this change unless it blocks it.
 - **A hook must never be the outage.** A hook that cannot judge exits 0 with one log line; it
   warns only about what the law bans, and only about what the edit adds, never what was
-  already there. Only the scope check and the edit guard stop an edit, through
-  `hooks/stop-edit.sh`, and every stop names the way past it.
+  already there. Only the scope check and the edit guard stop an edit, and the moments hook the
+  first push, live change and delete of a session, once, all through `hooks/stop-edit.sh`; every
+  stop names the way past it. Context a hook adds is read beside the tool's RESULT, so a rule
+  that must come before the act needs a stop.
 - **Evidence, safety and questions as the law says.** Every claim in the report has output run
   this session behind it (1.5); git safety holds throughout (1.7); a fork only the user can
   decide (which layer, whether a loosening is wanted, a name) goes through `AskUserQuestion`

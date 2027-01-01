@@ -3,8 +3,9 @@
 # bash hooks/tests/moments.test.sh
 # Each moment's rule is said when a Bash command matches it, once per session, and again after
 # the session start forgets on a compaction; quoted text, a command that only looks like one,
-# another tool or event, and input or settings that cannot be read print nothing and exit 0;
-# nothing ever carries a decision. MOMENTS_SH points the test at another copy of the script, for
+# another tool or event, and input or settings that cannot be read print nothing and exit 0. A
+# push, a live change and a delete are stopped the first time and go through the second; a test
+# run and the browser never are, nor anything in OpenCode or when the stop can't be saved. MOMENTS_SH points the test at another copy of the script, for
 # a watched failure; the copy needs its helpers beside it. The markers live under TMPDIR, which
 # the test points at its scratch dir.
 # shellcheck source-path=SCRIPTDIR
@@ -19,12 +20,13 @@ mkdir -p "$TMPDIR"
 ROOT_FOR_EVENT="$REAL"
 SESSIONS=0
 
-# said <command> <session>: the rule the hook says, `pass` for silence, `decision` for a stray one.
+# said <command> <session>: what the hook does and says, `stop: <text>` or `say: <text>`; `pass`
+# for silence.
 said() {
   out=$(jq -cn --arg c "$1" --arg s "$2" '{hook_event_name: "PreToolUse", tool_name: "Bash", cwd: "/tmp/proj", session_id: $s, tool_input: {command: $c}}' \
     | ONELOOP_HOME="$ROOT_FOR_EVENT" bash "$SCRIPT")
   if [ -z "$out" ]; then printf 'pass'; return; fi
-  printf '%s' "$out" | jq -r '.hookSpecificOutput | if .permissionDecision then "decision" else .additionalContext end'
+  printf '%s' "$out" | jq -r '.hookSpecificOutput | if .permissionDecision == "deny" then "stop: " + .permissionDecisionReason else "say: " + .additionalContext end'
 }
 
 # fresh <label> <wanted text> <command>: the command, in a session of its own, says the text.
@@ -55,6 +57,22 @@ test_each_moment_is_said() {
   assert_contains "two moments in one command: the push" "a push (1.11)" "$both"
   assert_contains "and the tests" "a test run" "$both"
   assert_contains "is logged" " proj | moment | push" "$(cat "$WORK/config/progress.log")"
+}
+
+test_the_first_one_is_stopped_once() {
+  fresh "a push is stopped" "stop: engineering law, the rule for this moment: a push" "git push"
+  fresh "a live change is stopped" "stop: engineering law, the rule for this moment: a live" "kubectl apply -f x.yml"
+  fresh "a delete is stopped" "stop: engineering law, the rule for this moment: a delete" "rm -rf build"
+  fresh "the stop names the way past it" "nothing ran. Do what it asks, then send the command again: it goes through." "git push"
+  fresh "a test run is not stopped" "say: engineering law, the rule for this moment: a test run" "pnpm test"
+  fresh "nor is the browser" "say: engineering law, the rule for this moment: the browser" "node browse.mjs tabs"
+  fresh "a test run and a push in one command are stopped" "stop: " "pnpm test && git push"
+  assert_eq "the same command sent again goes through" "pass" "$(said "git push" again > /dev/null; said "git push" again)"
+  out=$(ONELOOP_CLIENT=OpenCode said "git push" open)
+  assert_contains "in OpenCode it only says the rule" "say: engineering law, the rule for this moment: a push" "$out"
+  printf 'x' > "$WORK/no-folder"
+  out=$(TMPDIR="$WORK/no-folder" said "git push" stuck)
+  assert_contains "a stop that can't be saved is no stop" "say: engineering law, the rule for this moment: a push" "$out"
 }
 
 test_look_alikes_pass() {
@@ -91,7 +109,7 @@ test_nothing_else_prints() {
 # Every moment has a name, a pattern grep -E accepts and a text, and the file is read whole.
 test_the_settings_are_sound() {
   file="$REAL/settings/moments.json"
-  assert_eq "five moments, each whole" "5 true" "$(jq -r '"\(length) \(all(.[]; (keys == ["name", "say", "when"]) and all(.[]; type == "string" and length > 0)))"' "$file")"
+  assert_eq "five moments, each whole" "5 true" "$(jq -r '"\(length) \(all(.[]; (keys == ["name", "say", "stop", "when"]) and (.stop | type == "boolean") and all(.name, .say, .when; type == "string" and length > 0)))"' "$file")"
   jq -r '.[].when' "$file" | while IFS= read -r when; do
     printf 'x' | grep -qE -- "$when" 2>/dev/null
     [ $? -ne 2 ] || printf 'refused: %s\n' "$when"
@@ -100,6 +118,7 @@ test_the_settings_are_sound() {
 }
 
 test_each_moment_is_said
+test_the_first_one_is_stopped_once
 test_look_alikes_pass
 test_once_per_session_and_again_after_a_compaction
 test_nothing_else_prints
