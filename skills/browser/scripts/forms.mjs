@@ -227,8 +227,9 @@ function describeFrame(secretSource) {
     return `field ${kind} name=${el.name || el.id || '-'} label="${labelOf(el)}"${option} value=${JSON.stringify(shownValueOf(el))}${required}${options}`;
   });
   const buttons = [...document.querySelectorAll('button, [role=button], input[type=submit]')].filter(isShown).map((b) => (b.innerText || b.value || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
-  const errors = [...document.querySelectorAll('[role=alert], [aria-invalid=true], [class*=error]')].filter(isShown).map((e) => (e.innerText || e.name || '').trim()).filter(Boolean);
-  return [...lines, `buttons: ${[...new Set(buttons)].slice(0, 40).join(' | ') || 'none'}`, `errors: ${errors.slice(0, 10).join(' | ') || 'none'}`];
+  const goodNews = '[class*=alert][class*=success], [class*=alert][class*=info]';
+  const errors = [...document.querySelectorAll('[role=alert], [aria-invalid=true], [class*=error], [class*=alert]')].filter((e) => isShown(e) && !e.closest(goodNews)).map((e) => (e.innerText || e.name || '').trim()).filter(Boolean);
+  return [...lines, `buttons: ${[...new Set(buttons)].slice(0, 40).join(' | ') || 'none'}`, `errors: ${[...new Set(errors)].slice(0, 10).join(' | ') || 'none'}`];
 }
 
 async function describeOneFrame(frame) {

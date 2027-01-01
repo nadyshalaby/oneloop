@@ -5,7 +5,8 @@
 # path, so this hook does that work: on PreToolUse for Read and for the four edit tools, when
 # the file's extension is one the code rules' `paths:` globs name and no earlier event in this
 # session has done it, it hands Claude the code rules (the text under the front matter) as
-# context beside the tool result, then leaves a marker so the session pays for them once.
+# context beside the tool result, then leaves a marker so the session pays for them once, and
+# once more after a compaction, which drops them from the context (session-start.sh).
 # Everything else (another tool or event, a file the globs do not cover, a later code file in
 # the same session, unreadable input, a rules file that cannot be read) is nothing to do: exit 0
 # with no output.
@@ -18,10 +19,11 @@ here=${BASH_SOURCE[0]%/*}
 . "$here/hook-input.sh"
 # shellcheck source=./progress-log.sh
 . "$here/progress-log.sh"
+# shellcheck source=./once-per-session.sh
+. "$here/once-per-session.sh"
 
 ROOT="${ONELOOP_HOME:-$(cd -P "$here/.." && pwd)}"
 RULES="$ROOT/law/engineering-code.md"
-STATE_DIR="${TMPDIR:-/tmp}/oneloop-code-rules"
 
 # code_extensions: the extensions inside the braces of the globs under the front matter's
 # paths: key, one per line.
@@ -48,10 +50,9 @@ path=$(hook_field '.tool_input.file_path // .tool_input.notebook_path // empty')
 [ -r "$RULES" ] || exit 0
 is_code "$path" || exit 0
 session=$(hook_field '.session_id // empty')
-marker="$STATE_DIR/${session:-no-session}"
-[ -f "$marker" ] && exit 0
+was_said "$session" code-rules && exit 0
 cwd=$(hook_field '.cwd // empty')
-mkdir -p "$STATE_DIR" 2>/dev/null && : > "$marker"
+mark_said "$session" code-rules
 {
   printf 'oneloop: the code rules, part of the engineering law, loaded with the first code file of this session (%s). They bind every line of code you write.\n\n' "${path##*/}"
   rules_text

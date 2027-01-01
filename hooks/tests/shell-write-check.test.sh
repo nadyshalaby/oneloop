@@ -9,7 +9,7 @@
 # inside a task in flight passes; other tools, other events and unreadable input print nothing
 # and exit 0. Nothing ever carries a decision, so nothing blocks.
 # SHELL_WRITE_CHECK_SH points the test at another copy of the script, for a watched failure; the
-# copy needs hook-input.sh, progress-log.sh and path-kind.sh beside it.
+# copy needs hook-input.sh, progress-log.sh, path-kind.sh and shell-words.sh beside it.
 # shellcheck source-path=SCRIPTDIR
 # shellcheck source=../../tests/harness.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../../tests/harness.sh"
@@ -50,6 +50,21 @@ test_harmless_commands_pass() {
   assert_eq "a push changes no file" pass "$(said "git push origin main" "$PLAIN")"
   assert_eq "perl with a module flag is not in place" pass "$(said "perl -Mstrict -e 1" "$P")"
   assert_eq "and nothing was logged" "" "$(cat "$LOG" 2>/dev/null)"
+}
+
+# A scratch folder behind a name the command sets, or behind a cd, is still scratch; a project
+# path behind one is still a project path.
+test_names_and_folders_are_followed() {
+  assert_eq "a write through a name set to a scratch folder passes" pass "$(said "S=/tmp/x; echo hi > \"\$S/a\"" "$PLAIN")"
+  assert_eq "and through a name built on it" pass "$(said "S=/tmp/x; O=\$S/out; rm -rf \${O}/b" "$PLAIN")"
+  assert_eq "relative paths after a cd into scratch pass" pass "$(said "S=/tmp/x; cd \$S && rm -f jar; echo hi > out" "$PLAIN")"
+  assert_contains "a name set to a project folder is pointed at" "(redirect $P/a.ts)" "$(said "S=$P; echo hi > \$S/a.ts" "$P")"
+  assert_contains "a name set again counts as its new value" "(redirect $P/a.ts)" "$(said "S=/tmp/x; S=$P; echo hi > \$S/a.ts" "$P")"
+  assert_contains "a name set outside the command is pointed at" "(redirect \$S/a.ts)" "$(said "echo hi > \$S/a.ts" "$P")"
+  assert_contains "a cd that leaves scratch is pointed at" "(redirect a.ts)" "$(said "cd /tmp/x; cd $P; echo hi > a.ts" "$P")"
+  assert_contains "a write before the cd is pointed at" "(redirect a.ts)" "$(said 'echo hi > a.ts; cd /tmp/x' "$P")"
+  assert_contains "a path that climbs out of scratch is pointed at" "(redirect ../a.ts)" "$(said 'cd /tmp/x; echo hi > ../a.ts' "$P")"
+  assert_contains "a home path after the cd is pointed at" "(redirect ~/a.ts)" "$(said 'cd /tmp/x; echo hi > ~/a.ts' "$P")"
 }
 
 test_content_writes_are_pointed_at() {
@@ -93,7 +108,9 @@ test_nothing_else_prints() {
 # The checks can fail: a copy that never reads redirects lets a redirect through, and a copy that
 # never reads the checklist stays silent on rm in a plain folder.
 test_a_broken_copy_is_named() {
-  mkdir -p "$WORK/copy"; cp "$here/../hook-input.sh" "$here/../progress-log.sh" "$here/../path-kind.sh" "$WORK/copy/"
+  mkdir -p "$WORK/copy"; cp "$here/../hook-input.sh" "$here/../progress-log.sh" "$here/../path-kind.sh" "$here/../shell-words.sh" "$WORK/copy/"
+  cp "$SCRIPT" "$WORK/copy/shell-write-check.sh"
+  assert_contains "an unchanged copy still points" "(redirect notes.txt)" "$(SCRIPT="$WORK/copy/shell-write-check.sh" said "echo hi > notes.txt" "$P")"
   sed 's/^redirect_targets() {$/redirect_targets() { return 0/' "$SCRIPT" > "$WORK/copy/shell-write-check.sh"
   assert_eq "a copy that skips redirects lets one through" pass "$(SCRIPT="$WORK/copy/shell-write-check.sh" said "echo hi > notes.txt" "$P")"
   sed 's/^in_flight() {.*/in_flight() { return 0; }/' "$SCRIPT" > "$WORK/copy/shell-write-check.sh"
@@ -102,6 +119,7 @@ test_a_broken_copy_is_named() {
 
 build_fixture || { printf 'fixture setup failed\n'; exit 1; }
 test_harmless_commands_pass
+test_names_and_folders_are_followed
 test_content_writes_are_pointed_at
 test_changes_with_no_task_are_pointed_at
 test_nothing_else_prints

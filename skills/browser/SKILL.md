@@ -253,6 +253,20 @@ Everything a command prints is read by the model and kept in the transcript, so:
 
 ## Traps already hit
 
+- `fields` said `errors: none` on a sign-in page that showed "Invalid username or password." in a
+  box whose class says `alert`, not `error` (Keycloak, 2027-01-01). It reads `alert` boxes too now,
+  but for the good-news ones; a page can still mark an error its own way, so after a submit read
+  `text` or `shot` as well before saying it went through.
+- A number field that has the focus can change its number when the wheel scrolls over it: 20 became
+  22 on a page under test (2027-01-01). After a scroll, read the number fields back; in an app we
+  build it is a bug to report.
+- A chat draft that must stay unsent holds text only: a file put into the page's file box sent the
+  draft with it (Teams, 2026-12-10). The user attaches the file.
+- A formatted draft (bold, bullets): a `run` script that gives the message box a paste event with
+  `text/html`. Building HTML in the page fails on sites with Trusted Types. Empty the box first
+  (select all, Backspace): pasted over selected text, it all became one link (2027-01-01).
+- A long list or an old chat shows only the rows on the screen: scroll by wheel, or use the page's
+  own filter, before saying something is not there.
 - One profile with two saved logins for a site (tried with two test logins, 2026-12-10): Chrome
   fills one on its own (the first saved), the skill's keys never reach Chrome's list of accounts
   (`press` ArrowDown and Enter, with this Chrome behind the user's app and in front), and a user

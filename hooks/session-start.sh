@@ -11,6 +11,8 @@
 # uses (`references/`, `law/engineering-code.md`, `settings/loop.json`) resolve from either part.
 # After a compaction or a resume, part 2 adds the re-anchor: the law is the law, a task in
 # flight resumes at the loop step it was in, and nothing from before the loss counts as proof.
+# 23.0.0: a compaction also drops what was said once, the code rules and the moments, so part 2
+# forgets that they were said and each comes again when it applies.
 # 18.0.0, setup is part of the install on every machine ("it should be part of the plugin
 # installation process", "not only this device"): in Claude Code, part 1 ends with one line when
 # `tools/setup.sh --check` finds the machine's setup incomplete (the oneloop block missing from
@@ -27,6 +29,8 @@ here=${BASH_SOURCE[0]%/*}
 . "$here/hook-input.sh"
 # shellcheck source=./progress-log.sh
 . "$here/progress-log.sh"
+# shellcheck source=./once-per-session.sh
+. "$here/once-per-session.sh"
 
 ROOT="${ONELOOP_HOME:-$(cd -P "$here/.." && pwd)}"
 LAW="$ROOT/law/engineering-law.md"
@@ -113,6 +117,7 @@ case "$part" in
   1 | 2) : ;;
   *) append_log "$project" "law | ${reason:-start} | part not 1 or 2"; exit 0 ;;
 esac
+case "$reason:$part" in compact:2 | clear:2) forget_said "$(hook_field '.session_id // empty')" ;; esac
 [ -r "$LAW" ] || { append_log "$project" "law | missing | $LAW"; exit 0; }
 context "$reason" "$part" "$cwd" | jq -Rs '{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: .}}'
 append_log "$project" "law | ${reason:-start} | part $part"

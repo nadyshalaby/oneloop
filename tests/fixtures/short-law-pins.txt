@@ -123,6 +123,7 @@ no `- [~]` line of the checklist covers
 before the scope line and the explanation are visible
 print what is missing
 **the commit hook** points
+**the moments hook** says a rule as it applies (a push, a live change, a test run, a delete)
 No hook asks; every stop or point is fixed at once
 # the map
 under 60 lines

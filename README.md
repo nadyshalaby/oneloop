@@ -189,6 +189,7 @@ edit.
 | `scope-check.sh` | stops an edit with no open task or outside the task's files, and warns at one before the file list is shown, in any folder |
 | `commit-check.sh` | warns at a commit while a task is still open, or while the task list is not kept out of git |
 | `shell-write-check.sh` | warns when a terminal command writes a file the other guards can't see, or changes files with no task open |
+| `moments.sh` | says a rule again right when it is needed: before a push, a change on a live server, a test run, a delete or browser work, once per session |
 | `edit-guard.sh` | stops an edit with a banned pattern, warns at other broken coding rules and at a new function whose name already exists, and says how to fix it |
 | `progress-notify.sh` | keeps a progress log and shows a desktop notice when a turn ends or Claude is waiting for you |
 | `statusline.sh` | draws the status line |
@@ -206,7 +207,7 @@ skills/           one folder for each command and skill
 agents/           the one read-only helper, oneloop:er-reader
 hooks/            the guard scripts, hooks.json (which script runs when), hooks/tests/
 opencode/         the OpenCode entry and its helpers
-settings/         loop.json, the default settings
+settings/         loop.json, the default settings, and moments.json, the rules for each moment
 tools/            setup.sh, the last install step, and setup-statusline.sh
 references/       the numbered pages the rules point to
 tests/            this project's own tests and test files

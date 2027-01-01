@@ -192,9 +192,28 @@ correct sentences:
   "Thoughts?", "In short", "Bottom line".
 - Stock transitions: additionally, moreover, however, that said, notably, essentially.
 - Lists of three by reflex.
-- Markdown of any kind (bold, headers, backticks), and em or en dashes; bullets only in formal.
+- Markdown of any kind (bold, headers, backticks), and em or en dashes; bullets only in formal and
+  in a long report (above).
 - Stiffness: "Please be advised", "Kindly", "I wanted to inform you", "As discussed".
 - Asking the other person to do things unless the user asked for that.
+
+## When the message is an update or a report
+
+- **Only what the reader can place.** Nothing about work, tests or plans they never heard of. "I
+  tested every blocker for real" made a team ask what it was about; "the server can't read the
+  keys" did not. Our task names, rule names and internal planning stay out.
+- **Every line is proven**, tried in this session or named as not tried. A fact told earlier that
+  turned out wrong is corrected in the same message.
+- **The order:** what they can use now (the link first), what works, what they need to know, what
+  blocks us, what comes next. Leave nothing out that they would be surprised by later: a cost,
+  something created on their side, a limit.
+- **A blocker is only what we can't get past ourselves.** Try the way around first. Then say four
+  things: what is stuck, who can fix it, exactly what they have to do, and what they get once it
+  is done.
+- **Long ones are easy to scan:** a short title line above each part, one point a line. This is the
+  one place where bold titles and bullets are allowed, when the chat shows them.
+- The user edits drafts. Before changing one, read the box as it is now and keep their changes: a
+  line they removed stays out.
 
 ## Example, one message in each tone
 
@@ -243,7 +262,8 @@ own messages show the length and directness to match; no jargon and no slang.
 ## Sending
 
 - Print the draft in chat as plain text, each separate message on its own line with a blank
-  line between. Don't type it into any app unless the user says send.
+  line between. Don't type it into any app unless the user asks: "put it in the chat box" means
+  typed there through `oneloop:browser`, read back, and left unsent for the user to send.
 - Before sending, ask the user which chat to use (the 1:1 or which group) through
   AskUserQuestion, unless the user already named it for this message. Never pick it yourself.
 - Never send without the user's OK on the exact text. Several messages go out one by one,

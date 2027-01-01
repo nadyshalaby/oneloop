@@ -2,6 +2,20 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **23.0.0**: The lessons of one long session, and each rule said at the moment it applies, at the user's
+  ask ("update the oneloop plugin workflow with the lessons learnt from this session"; "enhance the harness
+  of the plugin in away it recognize all laws and rules when they need to be applied"). **New hook,
+  `moments.sh`**: before a push, a change on a live system, a test run, a delete or browser work it says
+  that moment's rules (`settings/moments.json`), once per session; it blocks nothing. **After a compaction
+  the code rules come again**: their marker stayed, so a shortened session wrote code without them. **The
+  shell guard stops crying wolf**: it reads a name the command sets (`S=/tmp/x`) and a `cd` into a scratch
+  folder; 75 of its 172 write pointers in that project were on a path behind such a name. A project path
+  behind a name is still pointed at. **The browser** sees an error in an `alert` box, and five traps are written down.
+  **Messages** get rules for a report: only what the reader can place, proven lines, real blockers with who
+  and what, the user's own edits kept. **The long forms** of 1.5 and 1.11 say what a check covers and what
+  a push needs. **What is loosened**: a long report may use bold titles and bullets ("format it a bit as it
+  looks unreadable"), so it reads less like a typed chat line. The core law went from 13,795 to 13,798
+  characters; the code rules stay 8,588.
 - **22.1.0**: Chance picks the habits of a slang message ("mix and randomize all rules"). Tried on 22.0.0,
   three fresh sessions wrote nearly the same message to the same ask, because a model told to mix takes its
   favourite. Now the skill rolls four dice for each draft: how it starts, its shape, its short forms and how

@@ -14,7 +14,11 @@
 #   in flight in the project's .oneloop-todos/TODO.md: add the task line first.
 # The project is the cwd's git repository, else the cwd: outside a repository the session's
 # folder is the project. The command is flattened first: quoted text and heredoc bodies are made
-# inert, so `echo "a > b"` and a jq filter are not writes. It reads patterns, so a write made
+# inert, so `echo "a > b"` and a jq filter are not writes. 23.0.0: a name the command sets to a
+# path (`S=/tmp/x; echo hi > $S/a`) is read as that path, and after a `cd` into a scratch folder
+# its relative paths are scratch ones: in one project 75 of its 172 write pointers were on a path
+# behind such a name, and a guard that is wrong often stops being read.
+# It reads patterns, so a write made
 # from inside an interpreter (python -c, node -e) goes unseen. Nothing to judge (another tool
 # or event, an empty command, unreadable input): exit 0 with no output.
 set -u
@@ -29,6 +33,8 @@ here=${BASH_SOURCE[0]%/*}
 . "$here/progress-log.sh"
 # shellcheck source=./path-kind.sh
 . "$here/path-kind.sh"
+# shellcheck source=./shell-words.sh
+. "$here/shell-words.sh"
 
 TODO=.oneloop-todos/TODO.md
 CHANGERS=" cp mv rm rmdir mkdir touch ln chmod rsync truncate unzip patch dd install "
@@ -36,50 +42,28 @@ GIT_CHANGERS=" clone mv rm apply init "
 PACKAGE_TOOLS=" npm pnpm yarn bun brew pip pip3 "
 PACKAGE_CHANGERS=" add install i remove uninstall rm un upgrade "
 
-# flatten <command>: the command as the shell reads it, one line per command line, with every
-# quoted character that could act as an operator turned into `_`, the quote marks dropped, an
-# escaped character turned into `_`, and every heredoc body left out.
-flatten() {
-  printf '%s\n' "$1" | awk '
-    function heredoc_word(rest) {
-      sub(/^-/, "", rest); sub(/^[ \t]*/, "", rest); gsub(/["\047]/, "", rest)
-      if (match(rest, /^[A-Za-z0-9_]+/)) return substr(rest, 1, RLENGTH)
-      return ""
-    }
-    function quoted(c) {
-      if (index("<>;&|() \t", c)) return "_"
-      return c
-    }
-    function plain(line, i, c) {
-      if (c == "<" && substr(line, i + 1, 1) == "<" && substr(line, i + 2, 1) != "<") pending = heredoc_word(substr(line, i + 2))
-      return c
-    }
-    function flat(line,   out, i, c) {
-      out = ""; q = ""
-      for (i = 1; i <= length(line); i++) {
-        c = substr(line, i, 1)
-        if (q == "\"" && c == "\\") { i++; out = out "_"; continue }
-        if (q != "" && c == q) { q = ""; continue }
-        if (q != "") { out = out quoted(c); continue }
-        if (c == "\047" || c == "\"") { q = c; continue }
-        if (c == "\\") { i++; out = out "_"; continue }
-        out = out plain(line, i, c)
-      }
-      return out
-    }
-    delim != "" { t = $0; sub(/^\t+/, "", t); if (t == delim) delim = ""; next }
-    { pending = ""; print flat($0); if (pending != "") delim = pending }'
-}
-
 # write_exempt <path>: yes when a write there needs no guard: the checklist's own folder, /dev,
-# a path written from $TMPDIR, or a scratch folder outside the project (path-kind.sh).
+# a path written from $TMPDIR, a scratch folder outside the project (path-kind.sh), or a relative
+# path of a command that works in a scratch folder.
 write_exempt() {
   case "$1" in
     */.oneloop-todos/*|.oneloop-todos/*|.oneloop-todos|/dev/*|\$TMPDIR*|\$\{TMPDIR\}*) return 0 ;;
-    "$root"/*|"$cwd"/*) return 1 ;;
+    "$root"|"$cwd"|"$root"/*|"$cwd"/*) return 1 ;;
     /*) scratch_path "$1" ;;
-    *) return 1 ;;
+    \$*|\~*|..|../*|*/../*|*/..) return 1 ;;
+    *) [ "$in_scratch" = yes ] ;;
   esac
+}
+
+# works_in_scratch <flat command>: yes when the command goes to a scratch folder before anything
+# else and never leaves for another kind of folder, so its relative paths are scratch ones.
+works_in_scratch() {
+  case "$1" in *'('*) return 1 ;; esac
+  segments "$1" | grep -vE '^[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]*$' | head -n 1 | grep -qE '^cd[[:space:]]' || return 1
+  segments "$1" | sed -n -E 's/^cd[[:space:]]+([^[:space:]]+).*/\1/p' | while IFS= read -r folder; do
+    write_exempt "$folder" || { printf 'left\n'; break; }
+  done | grep -q left && return 1
+  return 0
 }
 
 # redirect_targets <flat command>: every file a `>` or `>>` redirect writes, one per line; a
@@ -182,7 +166,9 @@ command=$(hook_field '.tool_input.command // empty')
 cwd=$(hook_field '.cwd // empty')
 [ -n "$cwd" ] || exit 0
 root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || root=$cwd
-flat=$(flatten "$command")
+flat=$(expand "$(flatten "$command")")
+in_scratch=no
+works_in_scratch "$flat" && in_scratch=yes
 writes=$(content_writes "$flat" | paste -s -d , - | sed 's/,/, /g')
 changes=$(file_changes "$flat" | paste -s -d , - | sed 's/,/, /g')
 [ -n "$writes$changes" ] || exit 0
