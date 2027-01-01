@@ -2,6 +2,11 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **22.1.0**: Chance picks the habits of a slang message ("mix and randomize all rules"). Tried on 22.0.0,
+  three fresh sessions wrote nearly the same message to the same ask, because a model told to mix takes its
+  favourite. Now the skill rolls four dice for each draft: how it starts, its shape, its short forms and how
+  it is typed. A roll that does not fit the news or the reader moves on, and the thread wins over the dice.
+  No rule is loosened; both law files are unchanged.
 - **22.0.0**: The slang tone follows how Egyptians really write casual English, and mixes its habits, at
   the user's ask ("enrish the skill for common expressions and practices that people usually use while
   writing. Please mix and randomize all rules and don't stick to one format as a bible"; "i mean english

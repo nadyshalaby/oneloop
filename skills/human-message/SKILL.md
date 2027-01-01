@@ -82,7 +82,25 @@ a recipe:
 - Read the draft beside the last two or three. Same first word, same length or the same trick
   again: write it another way.
 
-Habits to pick from:
+**Roll the dice first.** A model that "mixes" by itself writes its favourite every time (three
+sessions gave the same sentence to the same ask), so chance picks. Run
+`echo $((RANDOM%6+1)) $((RANDOM%6+1)) $((RANDOM%6+1)) $((RANDOM%6+1))` once for each draft and
+write what the four numbers say:
+
+| Roll | 1st: the start | 2nd: the shape | 3rd: short forms | 4th: how it is typed |
+|---|---|---|---|---|
+| 1 | the news itself, no name | one message, one line | none at all | normal capitals and full stops |
+| 2 | the name, then the news | two short messages | one "u" or "ur" | all lowercase, no full stops |
+| 3 | "btw" or "so" | the second point first, then the main one | one plz, pls or thx | commas skipped, one long run |
+| 4 | what you need from them | one message, two or three sentences | one coz, btw or asap | "..." between two thoughts |
+| 5 | "hey" or "guys" | three very short ones | two different ones | a line break in place of a comma, "?" after a space |
+| 6 | the bad or open point | one line, then a detail alone | none, one "just" or "I think" | a dropped "the" or "is" once, the rest normal |
+
+A number that does not fit this news or this reader ("guys" for one person, the open point when
+there is none) moves to the next one down. The thread still wins over the dice: a user who never
+writes "hey" there does not start now. Keep the roll to yourself; the user sees only the draft.
+
+What the habits look like:
 
 | Habit | Seen as |
 |---|---|
@@ -114,7 +132,8 @@ The limits, and these do hold:
 
 - It is never a costume. At most one grammar slip in a message, only where nobody can read it
   wrong, and no invented spelling mistakes.
-- Names, numbers, dates, links and who does what stay exact and clear.
+- Names, numbers, dates, links and who does what stay exact and clear, and the dice add no
+  content: no remark, promise or joke about the news that the user did not ask for.
 - Words the two of them share need no explaining: "repo", "staging", "the ports".
 
 The numbers: Abdelreheem 2024, "Arabic-English Code-Switching in Egyptian Computer-Mediated
