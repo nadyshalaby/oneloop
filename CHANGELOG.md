@@ -2,6 +2,17 @@
 
 One entry per version, newest first. The README says what the setup is now; this file says how it got there.
 
+- **23.2.0**: Two habits become law, at the user's ask ("i love the way you score and measure your progress in
+  verified numbers"; "i need consistent software that all of its parts aligned and compatible with each other.
+  no contradictions"; "make it consistent habits and update our oneloop plugin to strictly refelct that").
+  **Measure, then keep**: a change meant to make something better is scored before and after with the same
+  count, again when chance moves the number, a worse result is told, and what brings no gain is taken out.
+  **No contradictions**: every spec, doc, test, text and setting a change makes untrue is fixed in its commit;
+  a contradiction it did not make stays a side find. Both are in section 1.5 and its long form, and the test-run
+  moment says them, so a session hears them before it commits. To make room, doubled words went: the headings
+  of 1.9, 1.10 and the details are shorter, the details no longer name 9.5 (the edit guard's line still does),
+  and the deploy line no longer repeats that nothing is called done before it is proven (1.7 says it). No rule
+  is loosened. The core law went from 13,792 to 13,798 characters; the code rules stay 8,588.
 - **23.1.0**: The first push, live change and delete of a session is stopped once, with its rule, at the
   user's choice ("Stop the first one, once"). Tried on 23.0.0, a fresh session pushed first and read the
   push rules after, because Claude Code shows a hook's text beside the command's result. Now nothing runs

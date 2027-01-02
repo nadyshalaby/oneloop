@@ -31,6 +31,8 @@ real requests against the deployed version, clean logs
 # claims
 Code is the only source of truth
 planted instance
+**No contradictions:** fix every spec, doc, test, text and setting your change makes untrue, in its commit
+**Measure, then keep:** score an improvement before and after, same count, again when chance moves it; tell bad results; no gain, take it out
 Memory is a hypothesis
 search for the family
 find every reader

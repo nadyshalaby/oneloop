@@ -15,7 +15,7 @@
     "name": "tests",
     "stop": false,
     "when": "(^|[^[:alnum:]_])((pnpm|npm|yarn|bun)( +-[^ ]+( +[^ -][^ ]*)?)*( +run)? +test|jest|vitest|pytest|(go|cargo|dotnet) +test)( |:|;|$)",
-    "say": "a test run (Check, 1.5). Run the tests of every package that uses what you changed, not only its own. Green tests do not prove the feature: then use it for real once, with a right input, a wrong one and an empty one, and compare every number it shows with your own count from the source."
+    "say": "a test run (Check, 1.5). Run the tests of every package that uses what you changed, not only its own. Green tests do not prove the feature: then use it for real once, with a right input, a wrong one and an empty one, and compare every number it shows with your own count from the source. Is the change meant to make something better? Give its score before and after, from the same count. Then search the repository for every spec, doc, test, text and setting it makes untrue, and fix them in the same commit."
   },
   {
     "name": "delete",
